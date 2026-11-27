@@ -49,7 +49,7 @@ function parseJsonSafe(raw: string): any {
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshTokenInFlight) return refreshTokenInFlight;
 
   refreshTokenInFlight = (async () => {
