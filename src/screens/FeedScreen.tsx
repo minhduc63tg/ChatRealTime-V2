@@ -5,11 +5,10 @@ import {
   FlatList,
   Modal,
   RefreshControl,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { TopBar } from "../components/common/TopBar";
 import { Card } from "../components/common/Card";

@@ -7,11 +7,11 @@ import {
   Pressable,
   ScrollView,
   Switch,
-  Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { Text } from "../components/common/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Feather } from "@expo/vector-icons";
 import { TopBar } from "../components/common/TopBar";
@@ -20,6 +20,7 @@ import { Input } from "../components/common/Input";
 import { Button } from "../components/common/Button";
 import { Avatar } from "../components/common/Avatar";
 import { api } from "../lib/api";
+import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser } from "../types";
 
 interface ProfileScreenProps {
@@ -148,8 +149,8 @@ export function ProfileScreen({
       }
 
       const approxBytes = Math.floor((asset.base64.length * 3) / 4);
-      if (approxBytes > 8 * 1024 * 1024) {
-        setStatus("Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 8MB");
+      if (approxBytes > megabytes(UPLOAD_LIMIT_MB.avatar)) {
+        setStatus(`Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn ${UPLOAD_LIMIT_MB.avatar}MB`);
         return;
       }
 
@@ -180,6 +181,10 @@ export function ProfileScreen({
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword) {
       setStatus("Vui lòng nhập đầy đủ mật khẩu");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setStatus("Mật khẩu mới tối thiểu 8 ký tự");
       return;
     }
 

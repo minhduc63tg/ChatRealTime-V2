@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Text, TextInput } from "../common/Text";
 import { Feather } from "@expo/vector-icons";
 
 interface MessageInputProps {

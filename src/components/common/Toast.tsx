@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Animated, Text, View, StyleSheet } from 'react-native';
+import { Animated, View, StyleSheet } from 'react-native';
+import { Text } from './Text';
 
 interface ToastProps {
   message: string;

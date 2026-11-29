@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, Text, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { Alert, FlatList, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { Text } from "../components/common/Text";
 import { TopBar } from "../components/common/TopBar";
 import { EmptyState } from "../components/common/EmptyState";
 import { SearchBar } from "../components/search/SearchBar";

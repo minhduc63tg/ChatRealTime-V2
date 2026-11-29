@@ -1,10 +1,6 @@
-import {
-  RTCPeerConnection,
-  RTCIceCandidate,
-  RTCSessionDescription,
-  mediaDevices,
-  MediaStream,
-} from "react-native-webrtc";
+// Chỉ import kiểu (bị xóa khi build); module thật được nạp lười qua requireWebRTC để Expo Go không crash.
+import type { MediaStream } from "react-native-webrtc";
+import { requireWebRTC } from "./native-call";
 import type { Socket } from "socket.io-client";
 
 export type CallType = "voice" | "video";
@@ -93,7 +89,7 @@ export async function ensureLocalStream(callType: CallType): Promise<MediaStream
   if (existing) {
     if (callType === "video" && existing.getVideoTracks().length === 0) {
       try {
-        const videoStream = await mediaDevices.getUserMedia({
+        const videoStream = await requireWebRTC().mediaDevices.getUserMedia({
           video: true,
           audio: false,
         });
@@ -108,7 +104,7 @@ export async function ensureLocalStream(callType: CallType): Promise<MediaStream
 
   let stream: MediaStream;
   try {
-    stream = (await mediaDevices.getUserMedia({
+    stream = (await requireWebRTC().mediaDevices.getUserMedia({
       audio: true,
       video:
         callType === "video"
@@ -118,7 +114,7 @@ export async function ensureLocalStream(callType: CallType): Promise<MediaStream
   } catch (error) {
     if (callType !== "video") throw error;
     // Không lấy được camera → thử lại chỉ âm thanh để vẫn tham gia bằng giọng nói.
-    stream = (await mediaDevices.getUserMedia({
+    stream = (await requireWebRTC().mediaDevices.getUserMedia({
       audio: true,
       video: false,
     })) as MediaStream;
@@ -143,7 +139,7 @@ export async function buildPeerConnection(
   const existing = callSession.peers.get(targetUserId);
   if (existing && existing.signalingState !== "closed") return existing;
 
-  const pc: any = new RTCPeerConnection(RTC_CONFIG);
+  const pc: any = new (requireWebRTC().RTCPeerConnection)(RTC_CONFIG);
   const localStream = await ensureLocalStream(callType);
   localStream.getTracks().forEach((track) => {
     const already = pc
@@ -232,7 +228,7 @@ export async function applyRemoteDescription(
   const pc = callSession.peers.get(targetUserId);
   if (!pc) return;
   await pc.setRemoteDescription(
-    new RTCSessionDescription({ type: description.type as any, sdp: description.sdp }),
+    new (requireWebRTC().RTCSessionDescription)({ type: description.type as any, sdp: description.sdp }),
   );
   await flushPendingCandidates(targetUserId);
 }
@@ -250,7 +246,7 @@ export async function addRemoteCandidate(
     return;
   }
   try {
-    await pc.addIceCandidate(new RTCIceCandidate(candidate));
+    await pc.addIceCandidate(new (requireWebRTC().RTCIceCandidate)(candidate));
   } catch {
     // bỏ qua candidate cũ
   }
@@ -263,7 +259,7 @@ export async function flushPendingCandidates(targetUserId: number) {
   callSession.pendingCandidates.delete(targetUserId);
   for (const candidate of pending) {
     try {
-      await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      await pc.addIceCandidate(new (requireWebRTC().RTCIceCandidate)(candidate));
     } catch {
       // bỏ qua candidate cũ
     }
@@ -302,7 +298,7 @@ export async function setCameraEnabled(enabled: boolean) {
   }
   let videoTrack = stream.getVideoTracks()[0];
   if (!videoTrack) {
-    const videoStream = await mediaDevices.getUserMedia({
+    const videoStream = await requireWebRTC().mediaDevices.getUserMedia({
       video: { facingMode: "user" },
       audio: false,
     });

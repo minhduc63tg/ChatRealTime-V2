@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import {
   View,
-  TextInput,
-  Text,
   TouchableOpacity,
   ViewStyle,
 } from "react-native";
+import { Text, TextInput } from "./Text";
 
 interface InputProps {
   label?: string;

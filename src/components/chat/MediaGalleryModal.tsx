@@ -6,11 +6,11 @@ import {
   Image,
   Linking,
   Modal,
-  Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../common/Text";
 import { Feather } from "@expo/vector-icons";
 import { api } from "../../lib/api";
 import type { Message } from "../../types";

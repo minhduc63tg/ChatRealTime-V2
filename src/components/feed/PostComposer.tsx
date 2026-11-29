@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   View,
-  Text,
-  TextInput,
   Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -14,10 +12,12 @@ import {
   Image,
   ActivityIndicator,
 } from "react-native";
+import { Text, TextInput } from "../common/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Avatar } from "../common/Avatar";
 import { api } from "../../lib/api";
 import { colors } from "../../utils/theme";
+import { UPLOAD_LIMIT_MB, megabytes } from "../../lib/upload-limits";
 
 interface PostComposerProps {
   visible: boolean;
@@ -106,10 +106,10 @@ export function PostComposer({
       }
 
       const approxBytes = Math.floor((asset.base64.length * 3) / 4);
-      if (approxBytes > 8 * 1024 * 1024) {
+      if (approxBytes > megabytes(UPLOAD_LIMIT_MB.image)) {
         Alert.alert(
           "Tải lên thất bại",
-          "Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 8MB.",
+          `Ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn ${UPLOAD_LIMIT_MB.image}MB.`,
         );
         return;
       }

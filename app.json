@@ -5,11 +5,11 @@
     "version": "1.0.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#0052ce"
+      "backgroundColor": "#7C3AED"
     },
     "ios": {
       "supportsTablet": true,
@@ -17,7 +17,8 @@
       "infoPlist": {
         "NSCameraUsageDescription": "ZChat cần quyền camera để thực hiện cuộc gọi video.",
         "NSMicrophoneUsageDescription": "ZChat cần quyền micro để thực hiện cuộc gọi âm thanh và video."
-      }
+      },
+      "userInterfaceStyle": "automatic"
     },
     "android": {
       "package": "com.zchat.mobile",
@@ -29,7 +30,8 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_CONNECT"
-      ]
+      ],
+      "userInterfaceStyle": "automatic"
     },
     "web": {
       "bundler": "metro"

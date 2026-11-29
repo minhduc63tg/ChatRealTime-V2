@@ -10,11 +10,10 @@ import {
   RefreshControl,
   ScrollView,
   Share,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../components/common/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
@@ -27,6 +26,7 @@ import { EmptyState } from "../components/common/EmptyState";
 import { TopBar } from "../components/common/TopBar";
 import { SearchBar } from "../components/search/SearchBar";
 import { api, authStore, getSocket } from "../lib";
+import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser, Conversation, Message } from "../types";
 import { MediaGalleryModal } from "../components/chat/MediaGalleryModal";
 import { CallScreen } from "../components/call/CallScreen";
@@ -36,6 +36,7 @@ import { useConversationCompose } from "./messages/hooks";
 import type { MessagesScreenProps } from "./messages/types";
 
 const DEFAULT_API_URL = "http://10.0.2.2:5000";
+const MESSAGE_PAGE_SIZE = 30;
 
 // Bộ sticker emoji — trùng token với web (STICKER_EMOJI_TOKENS) để liên thông.
 const STICKER_TOKENS: string[] = [
@@ -223,6 +224,11 @@ export function MessagesScreen({
   const createdConversationIdsRef = useRef<Set<string>>(new Set());
   const conversationsRef = useRef<Conversation[]>([]);
   const handledMessageEventRef = useRef<Set<string>>(new Set());
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+  const loadingOlderRef = useRef(false);
+  // Bật khi vừa chèn tin cũ lên đầu danh sách → không tự cuộn xuống cuối.
+  const skipAutoScrollRef = useRef(false);
 
   const filteredConversations = useMemo(() => {
     const q = conversationKeyword.trim().toLowerCase();
@@ -278,13 +284,42 @@ export function MessagesScreen({
 
   const loadMessages = useCallback(async (convId: string) => {
     try {
-      const res = await api.listMessages(convId);
+      const res = await api.listMessages(convId, { limit: MESSAGE_PAGE_SIZE });
       setMessages(res.messages || []);
+      setHasMoreMessages((res.messages || []).length >= MESSAGE_PAGE_SIZE);
       scrollMessagesToEnd(false);
     } catch {
       /* silent */
     }
   }, [scrollMessagesToEnd]);
+
+  // Kéo lên đầu danh sách → tải thêm tin cũ hơn (beforeId = tin cũ nhất đang có).
+  const loadOlderMessages = useCallback(async () => {
+    const convId = activeConversationIdRef.current;
+    if (!convId || !hasMoreMessages || loadingOlderRef.current) return;
+    const oldest = messages.find((item) => !String(item.id).startsWith("local-"));
+    if (!oldest) return;
+    loadingOlderRef.current = true;
+    setIsLoadingOlder(true);
+    try {
+      const res = await api.listMessages(convId, { limit: MESSAGE_PAGE_SIZE, beforeId: oldest.id });
+      if (activeConversationIdRef.current !== convId) return;
+      const older = res.messages || [];
+      setHasMoreMessages(older.length >= MESSAGE_PAGE_SIZE);
+      if (older.length) {
+        skipAutoScrollRef.current = true;
+        setMessages((prev) => {
+          const existing = new Set(prev.map((item) => item.id));
+          return [...older.filter((item) => !existing.has(item.id)), ...prev];
+        });
+      }
+    } catch {
+      /* silent */
+    } finally {
+      loadingOlderRef.current = false;
+      setIsLoadingOlder(false);
+    }
+  }, [hasMoreMessages, messages]);
 
   useEffect(() => {
     void loadConversations();
@@ -370,20 +405,7 @@ export function MessagesScreen({
     };
 
     const onMessageNew = (payload: any) => {
-      const normalized: Message = {
-        id: String(payload?.id || ""),
-        conversationId: String(payload?.conversationId || ""),
-        senderId: Number(payload?.senderId || 0),
-        senderName: String(payload?.senderName || "Người dùng"),
-        content: String(payload?.content ?? payload?.text ?? ""),
-        type: payload?.type ? String(payload.type) : "text",
-        mediaUrl: resolveChatMediaUrl(payload?.mediaUrl),
-        fileName: payload?.fileName ? String(payload.fileName) : "",
-        fileSize: Number(payload?.fileSize || 0),
-        meta: payload?.meta || null,
-        createdAt: String(payload?.createdAt || new Date().toISOString()),
-        isRecalled: Boolean(payload?.isRecalled),
-      };
+      const normalized: Message = api.mapMessage(payload);
 
       if (!normalized.id || !normalized.conversationId) return;
       const eventKey = `new:${normalized.conversationId}:${normalized.id}`;
@@ -435,10 +457,13 @@ export function MessagesScreen({
     };
 
     const onMessageUpdated = (payload: any) => {
-      const messageId = String(payload?.id || "");
+      // Server gửi { conversationId, message, unpinnedMessageId }; vẫn nhận dạng cũ (payload phẳng).
+      const raw = payload?.message && typeof payload.message === "object" ? payload.message : payload;
+      const messageId = String(raw?.id || payload?.messageId || "");
       if (!messageId) return;
-      const conversationId = String(payload?.conversationId || "");
-      const eventKey = `update:${conversationId}:${messageId}:${Boolean(payload?.isRecalled)}:${Number(payload?.removedForUserId || 0)}`;
+      const conversationId = String(raw?.conversationId || payload?.conversationId || "");
+      const updated = api.mapMessage(raw);
+      const eventKey = `update:${conversationId}:${messageId}:${updated.isRecalled}:${Number(payload?.removedForUserId || 0)}:${String(raw?.updatedAt || "")}`;
       if (!markMessageEventHandled(eventKey)) return;
 
       if (Number(payload?.removedForUserId || 0) === Number(user.id)) {
@@ -446,21 +471,21 @@ export function MessagesScreen({
         return;
       }
 
+      const unpinnedId = String(payload?.unpinnedMessageId || "");
       setMessages((prev) =>
-        prev.map((item) =>
-          item.id === messageId
-            ? {
+        prev.map((item) => {
+          if (item.id === messageId) {
+            return {
               ...item,
-              content: String(payload?.content ?? "Tin nhắn đã được thu hồi"),
-              type: payload?.type ? String(payload.type) : item.type,
-              mediaUrl: resolveChatMediaUrl(payload?.mediaUrl),
-              fileName: payload?.fileName ? String(payload.fileName) : "",
-              fileSize: Number(payload?.fileSize || 0),
-              meta: payload?.meta || null,
-              isRecalled: Boolean(payload?.isRecalled ?? true),
-            }
-            : item,
-        ),
+              ...updated,
+              // Giữ dữ liệu đã có khi payload thiếu (ví dụ reaction, readBy).
+              reactions: updated.reactions?.length ? updated.reactions : item.reactions,
+              readBy: updated.readBy?.length ? updated.readBy : item.readBy,
+              isPinned: unpinnedId === messageId ? false : updated.isPinned ?? item.isPinned,
+            };
+          }
+          return unpinnedId && item.id === unpinnedId ? { ...item, isPinned: false } : item;
+        }),
       );
     };
 
@@ -681,6 +706,7 @@ export function MessagesScreen({
 
   useEffect(() => {
     if (!selectedConv?.id) return;
+    if (skipAutoScrollRef.current) return;
     scrollMessagesToEnd(false);
   }, [messages.length, scrollMessagesToEnd, selectedConv?.id]);
 
@@ -836,10 +862,21 @@ export function MessagesScreen({
     if (isLoadingSuggestions || !selectedConv) return;
     setIsLoadingSuggestions(true);
     try {
-      const last10 = messages.slice(-10).map((m) => ({
-        role: Number(m.senderId) === Number(user.id) ? "user" : "other",
-        text: m.content,
-      }));
+      const last10 = messages
+        .slice(-10)
+        .filter((m) => !m.isRecalled && String(m.content || "").trim())
+        .map((m) => ({
+          sender:
+            Number(m.senderId) === Number(user.id)
+              ? user.fullName || "Bạn"
+              : m.senderName || "Người dùng",
+          content: String(m.content),
+          timestamp: m.createdAt,
+        }));
+      if (last10.length === 0) {
+        setAiSuggestions([]);
+        return;
+      }
       const res = await api.suggestReplies(last10, user.fullName || "Bạn");
       setAiSuggestions((res.suggestions || []).slice(0, 3));
     } catch {
@@ -879,10 +916,11 @@ export function MessagesScreen({
         return;
       }
 
-      const sizeLimit = isVideo ? 50 * 1024 * 1024 : 12 * 1024 * 1024;
+      const limitMb = isVideo ? UPLOAD_LIMIT_MB.video : UPLOAD_LIMIT_MB.image;
+      const sizeLimit = megabytes(limitMb);
       const approxBytes = Math.floor((base64.length * 3) / 4);
       if (approxBytes > sizeLimit) {
-        Alert.alert(isVideo ? "Video quá lớn" : "Ảnh quá lớn", `Vui lòng chọn ${isVideo ? "video nhỏ hơn 50MB" : "ảnh nhỏ hơn 12MB"}.`);
+        Alert.alert(isVideo ? "Video quá lớn" : "Ảnh quá lớn", `Vui lòng chọn ${isVideo ? "video" : "ảnh"} nhỏ hơn ${limitMb}MB.`);
         return;
       }
 
@@ -950,8 +988,8 @@ export function MessagesScreen({
       }
 
       const approxBytes = Math.floor((base64.length * 3) / 4);
-      if (approxBytes > 15 * 1024 * 1024) {
-        Alert.alert("Tệp quá lớn", "Vui lòng chọn tệp nhỏ hơn 15MB.");
+      if (approxBytes > megabytes(UPLOAD_LIMIT_MB.file)) {
+        Alert.alert("Tệp quá lớn", `Vui lòng chọn tệp nhỏ hơn ${UPLOAD_LIMIT_MB.file}MB.`);
         return;
       }
 
@@ -1265,8 +1303,8 @@ export function MessagesScreen({
       }
 
       const approxBytes = Math.floor((asset.base64.length * 3) / 4);
-      if (approxBytes > 8 * 1024 * 1024) {
-        Alert.alert("Ảnh quá lớn", "Vui lòng chọn ảnh nhỏ hơn 8MB.");
+      if (approxBytes > megabytes(UPLOAD_LIMIT_MB.groupAvatar)) {
+        Alert.alert("Ảnh quá lớn", `Vui lòng chọn ảnh nhỏ hơn ${UPLOAD_LIMIT_MB.groupAvatar}MB.`);
         return;
       }
 
@@ -2023,8 +2061,24 @@ export function MessagesScreen({
               ) : null
             }
             onContentSizeChange={() => {
+              if (skipAutoScrollRef.current) {
+                skipAutoScrollRef.current = false;
+                return;
+              }
               if (!isMessageSearchActive) scrollMessagesToEnd();
             }}
+            onStartReached={() => {
+              if (!isMessageSearchActive) void loadOlderMessages();
+            }}
+            onStartReachedThreshold={0.1}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            ListHeaderComponent={
+              isLoadingOlder ? (
+                <View className="py-2 items-center">
+                  <ActivityIndicator size="small" />
+                </View>
+              ) : null
+            }
             contentContainerStyle={{
               paddingVertical: 12,
               paddingBottom: 12,

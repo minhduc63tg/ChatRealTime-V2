@@ -3,11 +3,11 @@ import {
   Alert,
   Image,
   Linking,
-  Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../common/Text";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { Message } from "../../types";
 import { formatTime } from "../../utils";

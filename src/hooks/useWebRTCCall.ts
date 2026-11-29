@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
-import InCallManager from "react-native-incall-manager";
+import { CALL_UNSUPPORTED_MESSAGE, getInCallManager, isCallSupported } from "../lib/native-call";
 import { api, authStore, getSocket } from "../lib";
 import {
   GROUP_CALL_MAX_PARTICIPANTS,
@@ -226,7 +226,7 @@ export function useWebRTCCall({
     clearNoAnswerTimer();
     resetCallSession();
     try {
-      InCallManager.stop();
+      getInCallManager().stop();
     } catch {
       // bỏ qua nếu native module chưa sẵn sàng
     }
@@ -248,9 +248,9 @@ export function useWebRTCCall({
 
   const startInCallManager = useCallback((callType: CallType) => {
     try {
-      InCallManager.start({ media: callType === "video" ? "video" : "audio" });
+      getInCallManager().start({ media: callType === "video" ? "video" : "audio" });
       const speaker = callType === "video";
-      InCallManager.setForceSpeakerphoneOn(speaker);
+      getInCallManager().setForceSpeakerphoneOn(speaker);
       setSpeakerOn(speaker);
     } catch {
       // bỏ qua nếu native module chưa sẵn sàng
@@ -291,6 +291,10 @@ export function useWebRTCCall({
   // ---- Bắt đầu cuộc gọi đi ----
   const startCall = useCallback(
     async ({ conversationId, title, callType, mode, targetUserIds }: StartCallParams) => {
+      if (!isCallSupported) {
+        Alert.alert("Không thể gọi", CALL_UNSUPPORTED_MESSAGE);
+        return;
+      }
       const socket = getSocket(authStore.getTokens()?.accessToken || "");
       socketRef.current = socket;
       if (!socket) {
@@ -423,6 +427,17 @@ export function useWebRTCCall({
     const call = incomingCall;
     const socket = socketRef.current;
     if (!call || !socket || !call.offer) return;
+    if (!isCallSupported) {
+      Alert.alert("Không thể nhận cuộc gọi", CALL_UNSUPPORTED_MESSAGE);
+      socket.emit("call:reject", {
+        conversationId: call.conversationId,
+        targetUserId: call.fromUserId,
+        fromUserId: selfId,
+        reason: "unsupported",
+      });
+      setIncomingCall(null);
+      return;
+    }
 
     setupEngine(call.conversationId, call.callType);
     try {
@@ -574,7 +589,7 @@ export function useWebRTCCall({
     const next = !speakerOn;
     setSpeakerOn(next);
     try {
-      InCallManager.setForceSpeakerphoneOn(next);
+      getInCallManager().setForceSpeakerphoneOn(next);
     } catch {
       // bỏ qua
     }

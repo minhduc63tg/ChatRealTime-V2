@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, TouchableOpacity, View, FlatList, RefreshControl, Text } from "react-native";
+import { Alert, TouchableOpacity, View, FlatList, RefreshControl } from "react-native";
+import { Text } from "../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { TopBar } from "../components/common/TopBar";
 import { EmptyState } from "../components/common/EmptyState";

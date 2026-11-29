@@ -5,11 +5,10 @@ import {
   FlatList,
   RefreshControl,
   ScrollView,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -501,7 +500,7 @@ function PostsTab() {
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [actionLoading, setActionLoading] = useState<Record<number, boolean>>({});
+  const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async (f = filter) => {
     try {
@@ -518,7 +517,8 @@ function PostsTab() {
   useEffect(() => { setLoading(true); load(filter); }, [filter]);
 
   const handlePostAction = useCallback((item: any) => {
-    const id = Number(item.id);
+    // id bài viết là ObjectId (chuỗi), không ép kiểu số.
+    const id = String(item.id);
     const isHidden = String(item.status || "").toLowerCase() === "hidden";
     Alert.alert(
       "Hành động bài đăng",
@@ -588,7 +588,7 @@ function PostsTab() {
           renderItem={({ item }) => {
             const status = String(item.status || "published").toLowerCase();
             const isHidden = status === "hidden";
-            const isLoading = actionLoading[Number(item.id)];
+            const isLoading = actionLoading[String(item.id)];
             return (
               <TouchableOpacity
                 onPress={() => handlePostAction(item)}

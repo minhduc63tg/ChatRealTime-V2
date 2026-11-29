@@ -2,16 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Alert,
   View,
-  Text,
   FlatList,
   RefreshControl,
-  TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   Image,
   ActivityIndicator,
 } from "react-native";
+import { Text, TextInput } from "../common/Text";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopBar } from "../common/TopBar";

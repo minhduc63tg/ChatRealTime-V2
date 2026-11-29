@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { View, ScrollView, TouchableOpacity } from "react-native";
+import { Text } from "../common/Text";
 import { Input } from "../common/Input";
 import { Button } from "../common/Button";
 import { DatePickerField } from "../common/DatePickerField";
@@ -88,8 +89,8 @@ export function AuthForm({ onLogin }: AuthFormProps) {
       setError("Vui lòng nhập email hoặc số điện thoại");
       return;
     }
-    if (password.length < 6) {
-      setError("Mật khẩu tối thiểu 6 ký tự");
+    if (password.length < 8) {
+      setError("Mật khẩu tối thiểu 8 ký tự");
       return;
     }
     if (password !== confirmPassword) {
@@ -185,8 +186,8 @@ export function AuthForm({ onLogin }: AuthFormProps) {
       setError("Vui lòng nhập mã và mật khẩu mới");
       return;
     }
-    if (newPassword.length < 6) {
-      setError("Mật khẩu tối thiểu 6 ký tự");
+    if (newPassword.length < 8) {
+      setError("Mật khẩu tối thiểu 8 ký tự");
       return;
     }
     setIsLoading(true);
@@ -375,7 +376,7 @@ export function AuthForm({ onLogin }: AuthFormProps) {
             <Input
               label="Mật khẩu *"
               icon="🔒"
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder="Tối thiểu 8 ký tự"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -489,7 +490,7 @@ export function AuthForm({ onLogin }: AuthFormProps) {
             />
             <Input
               label="Mật khẩu mới"
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder="Tối thiểu 8 ký tự"
               value={newPassword}
               onChangeText={setNewPassword}
               secureTextEntry

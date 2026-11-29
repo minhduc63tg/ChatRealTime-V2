@@ -1,7 +1,17 @@
 import React from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+import { Modal, TouchableOpacity, View } from "react-native";
+import { Text } from "../common/Text";
 import { Feather } from "@expo/vector-icons";
-import { RTCView } from "react-native-webrtc";
+import { isCallSupported, requireWebRTC } from "../../lib/native-call";
+
+type RTCViewProps = React.ComponentProps<typeof import("react-native-webrtc").RTCView>;
+
+// Nạp RTCView lười: trong Expo Go (không có WebRTC) chỉ hiển thị khung trống.
+function RTCView(props: RTCViewProps) {
+  if (!isCallSupported) return <View style={[{ backgroundColor: "#18181b" }, props.style as any]} />;
+  const NativeRTCView = requireWebRTC().RTCView;
+  return <NativeRTCView {...props} />;
+}
 import type { CallType, RemoteStreamEntry } from "../../lib/call-webrtc";
 
 type RemoteMediaState = Record<number, { micMuted?: boolean; cameraOff?: boolean }>;

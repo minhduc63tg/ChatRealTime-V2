@@ -1,5 +1,6 @@
 import React from "react";
-import { FlatList, Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { FlatList, Modal, TouchableOpacity, View } from "react-native";
+import { Text, TextInput } from "../../../components/common/Text";
 import { EmptyState } from "../../../components/common/EmptyState";
 import { SearchBar } from "../../../components/search/SearchBar";
 import type { AuthUser } from "../../../types";

@@ -7,11 +7,10 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -385,7 +384,8 @@ function PostsTab() {
   useEffect(() => { load(); }, [load]);
 
   const handlePostAction = useCallback((item: any) => {
-    const postId = Number(item.targetId || item.postId || item.id);
+    // targetId của báo cáo là ObjectId bài viết (chuỗi); id là reportId (số).
+    const postId = String(item.targetId || item.postId || "");
     const reportId = Number(item.id);
     Alert.alert(
       "Kiểm duyệt bài viết",

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   View,
-  StatusBar,
   TouchableWithoutFeedback,
   Keyboard,
 } from "react-native";
+import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./src/global.css";
 import { AuthScreen } from "./src/screens/AuthScreen";
@@ -23,8 +24,31 @@ import { AppNavigator } from "./src/navigation/AppNavigator";
 import { Loading } from "./src/components/common/Loading";
 import { api, authStore, getSocket, disconnectSocket } from "./src/lib";
 import type { AuthUser } from "./src/types";
+import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts(appFonts);
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        {/* Lỗi tải font vẫn cho vào app (dùng font hệ thống) thay vì treo màn chờ. */}
+        {fontsLoaded || fontError ? <AppContent /> : <BootScreen />}
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** Màn chờ khi chưa có font: không dùng Text để tránh cảnh báo font chưa đăng ký. */
+function BootScreen() {
+  const { colors } = useAppTheme();
+  return (
+    <View className="flex-1 items-center justify-center bg-background">
+      <ActivityIndicator size="large" color={colors.primary} />
+    </View>
+  );
+}
+
+function AppContent() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeTab, setActiveTab] = useState("feed");
   const activeTabRef = useRef(activeTab);
@@ -310,20 +334,17 @@ export default function App() {
   const hideNavigator = activeTab === "ai-chat";
 
   return (
-    <SafeAreaProvider>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <View className="flex-1 bg-background">
-          <StatusBar />
-          {renderScreen()}
-          {!hideNavigator ? (
-            <AppNavigator
-              activeTab={activeTab === "profile-settings" ? "profile" : activeTab}
-              onTabChange={handleTabChange}
-              userRole={user?.role}
-            />
-          ) : null}
-        </View>
-      </TouchableWithoutFeedback>
-    </SafeAreaProvider>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View className="flex-1 bg-background">
+        {renderScreen()}
+        {!hideNavigator ? (
+          <AppNavigator
+            activeTab={activeTab === "profile-settings" ? "profile" : activeTab}
+            onTabChange={handleTabChange}
+            userRole={user?.role}
+          />
+        ) : null}
+      </View>
+    </TouchableWithoutFeedback>
   );
 }

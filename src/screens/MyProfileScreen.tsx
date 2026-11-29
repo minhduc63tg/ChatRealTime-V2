@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, FlatList, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { Avatar } from "../components/common/Avatar";
 import { Card } from "../components/common/Card";

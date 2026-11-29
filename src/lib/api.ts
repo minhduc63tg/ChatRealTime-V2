@@ -422,7 +422,7 @@ function mapConversation(raw: any): Conversation {
     unreadCount: Number(raw?.unreadCount || 0),
     viewerSettings: {
       notificationsEnabled: Boolean(
-        raw?.viewerSettings?.notificationsEnabled ?? true,
+        raw?.viewerSettings?.notificationsEnabled ?? raw?.notificationsEnabled ?? true,
       ),
     },
     directPeerId:
@@ -512,7 +512,7 @@ function mapMessage(raw: any): Message {
     fileSize: Number(raw?.fileSize || 0),
     meta: raw?.meta || null,
     createdAt: String(raw?.createdAt || new Date().toISOString()),
-    isRecalled: Boolean(raw?.isRecalled),
+    isRecalled: Boolean(raw?.isRecalled ?? raw?.isDeleted),
     isRemovedForMe: Boolean(raw?.isRemovedForMe),
     isPinned: Boolean(raw?.isPinned),
     readBy: Array.isArray(raw?.readBy)
@@ -624,13 +624,23 @@ export const api = {
     })),
 
   changePassword: (payload: ChangePasswordPayload) =>
-    request<{ message: string }>("/api/auth/change-password", {
+    request<{ message: string; accessToken?: string; refreshToken?: string }>("/api/auth/change-password", {
       method: "POST",
       body: JSON.stringify(payload),
+    }).then(async (res) => {
+      // Server cấp token mới (token cũ của các thiết bị khác bị vô hiệu) → lưu lại cho thiết bị này.
+      if (res?.accessToken && res?.refreshToken) {
+        await authStore.setTokens({ accessToken: res.accessToken, refreshToken: res.refreshToken });
+      }
+      return { message: res.message };
     }),
 
   logout: () =>
-    request<{ message: string }>("/api/auth/logout", { method: "POST" }),
+    request<{ message: string }>("/api/auth/logout", {
+      method: "POST",
+      // Gửi refresh token để server chỉ đăng xuất thiết bị này.
+      body: JSON.stringify({ refreshToken: authStore.getTokens()?.refreshToken || undefined }),
+    }),
 
   deleteAccount: (currentPassword: string) =>
     request<{ message: string }>("/api/auth/delete-account", {
@@ -833,7 +843,7 @@ export const api = {
     avatarUrl: string,
   ) =>
     request<{ message: string; conversation: any }>(
-      `/api/chat/conversations/${encodeURIComponent(String(conversationId))}/avatar`,
+      `/api/chat/conversations/${encodeURIComponent(String(conversationId))}/profile`,
       {
         method: "PATCH",
         body: JSON.stringify({ avatarUrl }),
@@ -1205,13 +1215,13 @@ export const api = {
   aiHistory: () =>
     request<any>("/api/social/ai/history"),
 
-  summarizeChat: (messages: Array<{ role: "user" | "model"; text: string }>) =>
+  summarizeChat: (messages: Array<{ sender: string; content: string; timestamp?: string }>) =>
     request<{ summary: string }>("/api/social/ai/summarize", {
       method: "POST",
       body: JSON.stringify({ messages }),
     }),
 
-  suggestReplies: (messages: Array<{ role: string; text: string }>, currentUserName: string) =>
+  suggestReplies: (messages: Array<{ sender: string; content: string; timestamp?: string }>, currentUserName: string) =>
     request<{ suggestions: string[] }>("/api/social/ai/suggest-replies", {
       method: "POST",
       body: JSON.stringify({ messages, currentUserName }),
@@ -1403,16 +1413,16 @@ export const api = {
   },
 
   updateAdminPost: (
-    postId: number,
+    postId: string | number,
     payload: { status?: string; visibility?: string },
   ) =>
-    request<{ message: string }>(`/api/social/admin/posts/${postId}`, {
+    request<{ message: string }>(`/api/social/admin/posts/${encodeURIComponent(String(postId))}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
 
-  deleteAdminPost: (postId: number) =>
-    request<{ message: string }>(`/api/social/admin/posts/${postId}`, {
+  deleteAdminPost: (postId: string | number) =>
+    request<{ message: string }>(`/api/social/admin/posts/${encodeURIComponent(String(postId))}`, {
       method: "DELETE",
     }),
 
@@ -1460,11 +1470,11 @@ export const api = {
     ),
 
   moderatePost: (
-    postId: number,
+    postId: string | number,
     payload: { status?: string; action?: string; resolution?: string },
   ) =>
     request<{ message: string }>(
-      `/api/social/moderation/posts/${postId}`,
+      `/api/social/moderation/posts/${encodeURIComponent(String(postId))}`,
       { method: "PATCH", body: JSON.stringify(payload) },
     ),
 

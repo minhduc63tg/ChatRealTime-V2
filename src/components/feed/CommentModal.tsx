@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   View,
-  Text,
-  TextInput,
   Modal,
   TouchableOpacity,
   FlatList,
@@ -11,6 +9,7 @@ import {
   Pressable,
   Keyboard,
 } from "react-native";
+import { Text, TextInput } from "../common/Text";
 import { api } from "../../lib/api";
 import type { FeedComment } from "../../types";
 import { formatTime } from "../../utils";

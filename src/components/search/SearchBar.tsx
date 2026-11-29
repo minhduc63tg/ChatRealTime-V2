@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, TextInput } from 'react-native';
+import { View } from 'react-native';
+import { TextInput } from '../common/Text';
 
 interface SearchBarProps {
   value: string;

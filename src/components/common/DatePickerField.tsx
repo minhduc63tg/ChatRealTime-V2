@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Modal,
   ScrollView,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "./Text";
 
 const ITEM_HEIGHT = 48;
 const VISIBLE_ITEMS = 5; // items shown at once (middle one = selected)

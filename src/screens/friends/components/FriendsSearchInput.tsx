@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
+import { Text, TextInput } from "../../../components/common/Text";
 
 interface FriendsSearchInputProps {
   value: string;

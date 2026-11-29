@@ -7,19 +7,68 @@
 @source "../App.tsx";
 @source "./**/*.{ts,tsx}";
 
-@theme {
-  --color-primary: #0052ce;
-  --color-primary-light: #789dff;
-  --color-primary-dark: #003d9a;
-  --color-background: #f4f6f8;
-  --color-foreground: #1f2733;
+/*
+ * Token màu dùng chung (tông tím). Giá trị ở @theme là chế độ SÁNG;
+ * block @media (prefers-color-scheme: dark) bên dưới ghi đè cho chế độ TỐI.
+ * react-native-css đọc chế độ từ Appearance (được ThemeProvider điều khiển).
+ *
+ * Giữ đồng bộ với src/theme/palette.ts (dùng cho màu dạng giá trị JS: icon, style...).
+ */
+@theme static {
+  --color-primary: #7c3aed;
+  --color-primary-strong: #6d28d9;
+  --color-primary-soft: #ede9fe;
+  --color-primary-foreground: #ffffff;
+  /* Tên cũ, giữ để không vỡ class đang dùng */
+  --color-primary-light: #a78bfa;
+  --color-primary-dark: #6d28d9;
+
+  --color-background: #f7f5fb;
+  --color-foreground: #1a1523;
   --color-surface: #ffffff;
-  --color-surface-secondary: #eef1f3;
-  --color-muted: #eef1f3;
-  --color-muted-foreground: #58606e;
-  --color-border: #dbe0e6;
-  --color-input: #ffffff;
+  --color-surface-secondary: #f1edf8;
+  --color-surface-elevated: #ffffff;
+  --color-muted: #f1edf8;
+  --color-muted-foreground: #6b6478;
+  --color-border: #e6e0f0;
+  --color-input: #f1edf8;
+
   --color-danger: #dc2626;
+  --color-danger-soft: #fee2e2;
   --color-success: #16a34a;
+  --color-success-soft: #dcfce7;
   --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+
+  --color-overlay: rgba(15, 10, 25, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #8b5cf6;
+    --color-primary-strong: #a78bfa;
+    --color-primary-soft: #2a1f45;
+    --color-primary-foreground: #ffffff;
+    --color-primary-light: #c4b5fd;
+    --color-primary-dark: #a78bfa;
+
+    --color-background: #0e0b14;
+    --color-foreground: #f3f0f8;
+    --color-surface: #17131f;
+    --color-surface-secondary: #211b2c;
+    --color-surface-elevated: #2a2337;
+    --color-muted: #211b2c;
+    --color-muted-foreground: #a59db5;
+    --color-border: #2e2740;
+    --color-input: #211b2c;
+
+    --color-danger: #f87171;
+    --color-danger-soft: #3b1219;
+    --color-success: #4ade80;
+    --color-success-soft: #0f2a1a;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #2e2208;
+
+    --color-overlay: rgba(0, 0, 0, 0.6);
+  }
 }

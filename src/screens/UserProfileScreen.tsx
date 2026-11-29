@@ -3,11 +3,10 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../components/common/Text";
 import { Avatar } from "../components/common/Avatar";
 import { Button } from "../components/common/Button";
 import { Card } from "../components/common/Card";

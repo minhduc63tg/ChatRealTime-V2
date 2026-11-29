@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   FlatList,
   KeyboardAvoidingView,
@@ -10,6 +8,7 @@ import {
   Animated,
   Alert,
 } from "react-native";
+import { Text, TextInput } from "../components/common/Text";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopBar } from "../components/common/TopBar";
@@ -89,7 +88,12 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
   const handleSummarize = useCallback(async () => {
     const chatMessages = messages
       .filter((m) => m.id !== "welcome" && m.text !== "__typing__")
-      .map((m) => ({ role: (m.role === "user" ? "user" : "model") as "user" | "model", text: m.text }));
+      .map((m) => ({
+        sender: m.role === "user" ? "Bạn" : "Trợ lý AI",
+        content: m.text,
+        timestamp: m.createdAt,
+      }))
+      .filter((m) => m.content.trim());
     if (chatMessages.length === 0) return;
     setIsSending(true);
     try {

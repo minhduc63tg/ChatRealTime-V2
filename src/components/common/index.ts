@@ -6,4 +6,5 @@ export { Loading } from './Loading';
 export { EmptyState } from './EmptyState';
 export { Toast } from './Toast';
 export { TopBar } from './TopBar';
-export { TabBar } from './TabBar';
+export { Icon, type IconName } from './Icon';
+export { Text, TextInput } from './Text';

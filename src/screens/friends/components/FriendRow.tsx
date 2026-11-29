@@ -1,5 +1,6 @@
 import React from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { Text } from "../../../components/common/Text";
 import type { Friend } from "../types";
 import { SmallAvatar } from "./SmallAvatar";
 

@@ -1,5 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle } from 'react-native';
+import { TouchableOpacity, ActivityIndicator, ViewStyle } from 'react-native';
+import { Text } from './Text';
 
 interface ButtonProps {
   title: string;

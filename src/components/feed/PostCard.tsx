@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Image, Pressable } from "react-native";
+import { View, TouchableOpacity, Image, Pressable } from "react-native";
+import { Text } from "../common/Text";
 import { Feather } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Avatar } from "../common/Avatar";
