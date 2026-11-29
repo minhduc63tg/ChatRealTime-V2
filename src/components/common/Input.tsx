@@ -1,100 +1,100 @@
-import React, { useState } from "react";
-import {
-  View,
-  TouchableOpacity,
-  ViewStyle,
-} from "react-native";
+import React, { forwardRef, useState } from "react";
+import { Pressable, View, type TextInputProps, type ViewStyle } from "react-native";
+import { useAppTheme } from "../../theme";
+import { Icon, isIconName } from "./Icon";
 import { Text, TextInput } from "./Text";
 
-interface InputProps {
+interface InputProps extends Omit<TextInputProps, "style" | "onChangeText" | "value"> {
   label?: string;
-  placeholder?: string;
   value: string;
   onChangeText: (text: string) => void;
-  secureTextEntry?: boolean;
-  keyboardType?:
-    | "default"
-    | "email-address"
-    | "number-pad"
-    | "phone-pad"
-    | "url";
-  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  /** Tên icon (khuyên dùng, ví dụ "mail", "lock") hoặc emoji cũ. */
   icon?: string;
   error?: string;
-  multiline?: boolean;
-  numberOfLines?: number;
-  maxLength?: number;
+  /** Dòng gợi ý dưới ô nhập (ẩn khi có lỗi). */
+  hint?: string;
+  /** Phần tử bên phải (nút, đơn vị...). Bị thay bằng nút ẩn/hiện khi secureTextEntry. */
+  rightElement?: React.ReactNode;
   style?: ViewStyle;
 }
 
-export function Input({
-  label,
-  placeholder,
-  value,
-  onChangeText,
-  secureTextEntry = false,
-  keyboardType = "default",
-  autoCapitalize = "sentences",
-  icon,
-  error,
-  multiline = false,
-  numberOfLines = 1,
-  maxLength,
-  style,
-}: InputProps) {
+/**
+ * Ô nhập liệu: nền surface-secondary, viền tím khi focus, nền đỏ nhạt khi lỗi.
+ * Ô mật khẩu có nút ẩn/hiện. Nhận mọi prop của TextInput (keyboardType, autoComplete, returnKeyType...).
+ */
+export const Input = forwardRef<TextInput, InputProps>(function Input(
+  { label, value, onChangeText, icon, error, hint, rightElement, style, secureTextEntry = false, multiline = false, onFocus, onBlur, ...inputProps },
+  ref,
+) {
+  const { colors } = useAppTheme();
   const [isFocused, setIsFocused] = useState(false);
   const [showText, setShowText] = useState(false);
 
+  const stateClass = error
+    ? "border-danger bg-danger-soft"
+    : isFocused
+      ? "border-primary bg-surface"
+      : "border-transparent bg-surface-secondary";
+  const iconColor = error ? colors.danger : isFocused ? colors.primary : colors.mutedForeground;
+
   return (
-    <View className="mb-3" style={style}>
-      {label && (
-        <Text className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1">
-          {label}
-        </Text>
-      )}
-      <View className="relative">
-        {icon && (
-          <Text className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground text-sm z-10">
-            {icon}
-          </Text>
-        )}
+    <View className="mb-4" style={style}>
+      {label ? <Text className="text-sm font-semibold text-foreground mb-1.5">{label}</Text> : null}
+      <View
+        className={`flex-row rounded-2xl border-[1.5px] px-4 ${multiline ? "items-start py-3" : "items-center"} ${stateClass}`}
+        style={multiline ? { minHeight: 110 } : { height: 52 }}
+      >
+        {icon ? (
+          isIconName(icon) ? (
+            <Icon name={icon} size={20} color={iconColor} style={{ marginRight: 10 }} />
+          ) : (
+            <Text className="text-base mr-2.5">{icon}</Text>
+          )
+        ) : null}
         <TextInput
-          className={`h-12.5 rounded-xl border text-[15px] text-foreground bg-surface ${
-            icon ? "pl-10 pr-4" : "px-4"
-          } ${multiline ? "h-auto min-h-25 py-3 text-start" : ""} ${
-            error
-              ? "border-[#fecaca] bg-red-50"
-              : isFocused
-                ? "border-primary"
-                : "border-border"
-          }`}
-          placeholder={placeholder}
-          placeholderTextColor="#7e8592"
+          ref={ref}
+          className="flex-1 text-[15px] text-foreground"
+          style={multiline ? { minHeight: 84, paddingTop: 0 } : { height: "100%" }}
+          placeholderTextColor={colors.mutedForeground}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !showText}
-          keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize}
           multiline={multiline}
-          numberOfLines={numberOfLines}
-          maxLength={maxLength}
           textAlignVertical={multiline ? "top" : "center"}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          selectionColor={colors.primary}
+          accessibilityLabel={inputProps.accessibilityLabel ?? label ?? inputProps.placeholder}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
+          {...inputProps}
         />
-        {secureTextEntry && (
-          <TouchableOpacity
-            className="absolute right-3 top-1/2 -translate-y-1/2"
+        {secureTextEntry ? (
+          <Pressable
             onPress={() => setShowText((v) => !v)}
-            activeOpacity={0.7}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={showText ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            style={{ marginLeft: 8 }}
           >
-            <Text className="text-muted-foreground text-base">{showText ? "🙈" : "👁"}</Text>
-          </TouchableOpacity>
+            <Icon name={showText ? "eyeOff" : "eye"} size={20} color={colors.mutedForeground} />
+          </Pressable>
+        ) : (
+          rightElement
         )}
       </View>
-      {error && (
-        <Text className="text-danger text-xs mt-1 font-medium">{error}</Text>
-      )}
+      {error ? (
+        <View className="flex-row items-center mt-1.5">
+          <Icon name="alert" size={14} color={colors.danger} style={{ marginRight: 4 }} />
+          <Text className="text-danger text-xs font-medium flex-1">{error}</Text>
+        </View>
+      ) : hint ? (
+        <Text className="text-muted-foreground text-xs mt-1.5">{hint}</Text>
+      ) : null}
     </View>
   );
-}
+});

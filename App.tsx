@@ -25,6 +25,7 @@ import { Loading } from "./src/components/common/Loading";
 import { api, authStore, getSocket, disconnectSocket } from "./src/lib";
 import type { AuthUser } from "./src/types";
 import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
+import { useUnreadCounts } from "./src/hooks/useUnreadCounts";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(appFonts);
@@ -77,6 +78,8 @@ function AppContent() {
   const [aiReturnTab, setAiReturnTab] = useState("feed");
   const [searchInitialQuery, setSearchInitialQuery] = useState<string | undefined>(undefined);
   const [isRestoring, setIsRestoring] = useState(true);
+  // Số chưa đọc cho badge thanh tab; tải lại mỗi khi đổi tab (ví dụ sau khi đọc tin).
+  const unread = useUnreadCounts(Boolean(user), activeTab);
 
   useEffect(() => {
     authStore.hydrate().then(() => {
@@ -342,6 +345,7 @@ function AppContent() {
             activeTab={activeTab === "profile-settings" ? "profile" : activeTab}
             onTabChange={handleTabChange}
             userRole={user?.role}
+            badges={{ messages: unread.messages }}
           />
         ) : null}
       </View>

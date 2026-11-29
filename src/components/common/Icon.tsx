@@ -90,6 +90,15 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
+/**
+ * true nếu chuỗi là tên icon hợp lệ (tên ngữ nghĩa hoặc tên Ionicons).
+ * Dùng cho các prop `icon` còn nhận emoji cũ: emoji thì hiển thị dạng chữ, tên icon thì dùng <Icon>.
+ */
+export function isIconName(name: unknown): name is IconName | IoniconName {
+  if (typeof name !== "string" || !name) return false;
+  return name in ICONS || name in Ionicons.glyphMap;
+}
+
 type IconProps = {
   /** Tên ngữ nghĩa (khuyên dùng) hoặc tên Ionicons gốc. */
   name: IconName | IoniconName;

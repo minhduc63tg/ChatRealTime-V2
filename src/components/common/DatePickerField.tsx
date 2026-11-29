@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { useAppTheme } from "../../theme";
+import { BottomSheet } from "./BottomSheet";
+import { Button } from "./Button";
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 const ITEM_HEIGHT = 48;
@@ -29,6 +28,7 @@ interface WheelColumnProps {
 }
 
 function WheelColumn({ items, selectedIndex, onSelect, resetKey }: WheelColumnProps) {
+  const { colors } = useAppTheme();
   const ref = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -64,13 +64,14 @@ function WheelColumn({ items, selectedIndex, onSelect, resetKey }: WheelColumnPr
           right: 6,
           borderTopWidth: 1.5,
           borderBottomWidth: 1.5,
-          borderColor: "#0052ce",
+          borderColor: colors.primary,
           borderRadius: 4,
           zIndex: 1,
         }}
       />
       <ScrollView
         ref={ref}
+        nestedScrollEnabled
         snapToInterval={ITEM_HEIGHT}
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}
@@ -85,7 +86,7 @@ function WheelColumn({ items, selectedIndex, onSelect, resetKey }: WheelColumnPr
             <Text
               style={{
                 fontSize: 15,
-                color: "#1f2733",
+                color: i === selectedIndex ? colors.foreground : colors.mutedForeground,
                 fontWeight: i === selectedIndex ? "700" : "400",
               }}
             >
@@ -160,188 +161,61 @@ export function DatePickerField({
     setVisible(false);
   }, [tempDayIdx, tempMonthIdx, tempYearIdx, onChange]);
 
-  const displayValue = value
-    ? value
-    : "";
+  const { colors } = useAppTheme();
+  const displayValue = value || "";
 
   return (
-    <View style={{ marginBottom: 12 }}>
-      {label ? (
-        <Text
-          style={{
-            fontSize: 11,
-            fontWeight: "700",
-            color: "#58606e",
-            textTransform: "uppercase",
-            letterSpacing: 0.8,
-            marginBottom: 4,
-          }}
-        >
-          {label}
-        </Text>
-      ) : null}
+    <View className="mb-4">
+      {label ? <Text className="text-sm font-semibold text-foreground mb-1.5">{label}</Text> : null}
 
-      <TouchableOpacity
-        onPress={open}
-        activeOpacity={0.75}
-        style={{
-          height: 50,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: error ? "#fecaca" : "#dbe0e6",
-          backgroundColor: error ? "#fef2f2" : "#ffffff",
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 14,
-          gap: 8,
-        }}
-      >
-        <Text style={{ fontSize: 14 }}>🎂</Text>
-        <Text
-          style={{
-            flex: 1,
-            fontSize: 15,
-            color: displayValue ? "#1f2733" : "#7e8592",
-          }}
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={label || placeholder}>
+        <View
+          className={`flex-row items-center rounded-2xl border-[1.5px] px-4 ${error ? "border-danger bg-danger-soft" : "border-transparent bg-surface-secondary"}`}
+          style={{ height: 52 }}
         >
-          {displayValue || placeholder}
-        </Text>
-        <Text style={{ fontSize: 12, color: "#7e8592" }}>▼</Text>
-      </TouchableOpacity>
+          <Icon name="calendar" size={20} color={error ? colors.danger : colors.mutedForeground} style={{ marginRight: 10 }} />
+          <Text className={`flex-1 text-[15px] ${displayValue ? "text-foreground" : "text-muted-foreground"}`}>
+            {displayValue || placeholder}
+          </Text>
+          <Icon name="down" size={18} color={colors.mutedForeground} />
+        </View>
+      </Pressable>
 
       {error ? (
-        <Text style={{ color: "#dc2626", fontSize: 12, marginTop: 4, fontWeight: "500" }}>
-          {error}
-        </Text>
+        <View className="flex-row items-center mt-1.5">
+          <Icon name="alert" size={14} color={colors.danger} style={{ marginRight: 4 }} />
+          <Text className="text-danger text-xs font-medium flex-1">{error}</Text>
+        </View>
       ) : null}
 
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
-        <TouchableOpacity
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }}
-          activeOpacity={1}
-          onPress={() => setVisible(false)}
-        />
-        <View
-          style={{
-            backgroundColor: "#ffffff",
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            paddingTop: 16,
-            paddingBottom: 32,
-            paddingHorizontal: 16,
-            marginTop: "auto",
-          }}
-        >
-          {/* Handle bar */}
-          <View
-            style={{
-              width: 40,
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: "#dbe0e6",
-              alignSelf: "center",
-              marginBottom: 16,
-            }}
-          />
-
-          <Text
-            style={{
-              fontSize: 16,
-              fontWeight: "700",
-              color: "#1f2733",
-              textAlign: "center",
-              marginBottom: 12,
-            }}
-          >
-            Chọn ngày sinh
-          </Text>
-
-          {/* Column headers */}
-          <View style={{ flexDirection: "row", marginBottom: 4 }}>
+      <BottomSheet visible={visible} onClose={() => setVisible(false)} title="Chọn ngày sinh">
+        <View className="px-4 pb-2">
+          <View className="flex-row mb-1">
             {["Ngày", "Tháng", "Năm"].map((h) => (
-              <Text
-                key={h}
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  fontSize: 11,
-                  fontWeight: "600",
-                  color: "#58606e",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.6,
-                }}
-              >
+              <Text key={h} className="flex-1 text-center text-xs font-semibold text-muted-foreground">
                 {h}
               </Text>
             ))}
           </View>
 
-          {/* Wheel columns */}
-          <View
-            style={{
-              flexDirection: "row",
-              backgroundColor: "#f3f5f8",
-              borderRadius: 14,
-              overflow: "hidden",
-              marginBottom: 20,
-            }}
-          >
-            <WheelColumn
-              items={DAYS}
-              selectedIndex={tempDayIdx}
-              onSelect={setTempDayIdx}
-              resetKey={resetKey}
-            />
-            <View style={{ width: 1, backgroundColor: "#e5e7eb" }} />
-            <WheelColumn
-              items={MONTHS}
-              selectedIndex={tempMonthIdx}
-              onSelect={setTempMonthIdx}
-              resetKey={resetKey}
-            />
-            <View style={{ width: 1, backgroundColor: "#e5e7eb" }} />
-            <WheelColumn
-              items={YEARS}
-              selectedIndex={tempYearIdx}
-              onSelect={setTempYearIdx}
-              resetKey={resetKey}
-            />
+          <View className="flex-row bg-surface-secondary rounded-2xl overflow-hidden mb-5">
+            <WheelColumn items={DAYS} selectedIndex={tempDayIdx} onSelect={setTempDayIdx} resetKey={resetKey} />
+            <View className="bg-border" style={{ width: 1 }} />
+            <WheelColumn items={MONTHS} selectedIndex={tempMonthIdx} onSelect={setTempMonthIdx} resetKey={resetKey} />
+            <View className="bg-border" style={{ width: 1 }} />
+            <WheelColumn items={YEARS} selectedIndex={tempYearIdx} onSelect={setTempYearIdx} resetKey={resetKey} />
           </View>
 
-          {/* Buttons */}
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <TouchableOpacity
-              onPress={() => setVisible(false)}
-              activeOpacity={0.75}
-              style={{
-                flex: 1,
-                height: 48,
-                borderRadius: 12,
-                borderWidth: 1.5,
-                borderColor: "#dbe0e6",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ fontSize: 15, fontWeight: "600", color: "#58606e" }}>Hủy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={confirm}
-              activeOpacity={0.8}
-              style={{
-                flex: 2,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: "#0052ce",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text style={{ fontSize: 15, fontWeight: "700", color: "#ffffff" }}>Xác nhận</Text>
-            </TouchableOpacity>
+          <View className="flex-row" style={{ gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Hủy" variant="secondary" onPress={() => setVisible(false)} />
+            </View>
+            <View style={{ flex: 2 }}>
+              <Button title="Xác nhận" onPress={confirm} />
+            </View>
           </View>
         </View>
-      </Modal>
+      </BottomSheet>
     </View>
   );
 }
