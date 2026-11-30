@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAppTheme, type ThemeColors } from "../../theme";
 import {
   ActivityIndicator,
   Alert,
@@ -9,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { Text, TextInput } from "../../components/common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../../components/common/Icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/common/EmptyState";
 import { api } from "../../lib";
@@ -21,11 +22,11 @@ interface AdminScreenProps {
 
 type InternalTab = "dashboard" | "reports" | "users" | "posts";
 
-const INTERNAL_TABS: { key: InternalTab; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
-  { key: "dashboard", label: "Tổng quan", icon: "bar-chart-2" },
+const INTERNAL_TABS: { key: InternalTab; label: string; icon: React.ComponentProps<typeof Icon>["name"] }[] = [
+  { key: "dashboard", label: "Tổng quan", icon: "stats-chart-outline" },
   { key: "reports",   label: "Báo cáo",   icon: "flag" },
-  { key: "users",     label: "Người dùng", icon: "users" },
-  { key: "posts",     label: "Bài đăng",  icon: "file-text" },
+  { key: "users",     label: "Người dùng", icon: "friends" },
+  { key: "posts",     label: "Bài đăng",  icon: "document" },
 ];
 
 const STATUS_LABEL: Record<string, string> = {
@@ -64,29 +65,30 @@ const ROLE_LABEL: Record<string, string> = {
   user:      "Người dùng",
 };
 
-function statusColor(s: string): string {
+function statusColor(s: string, colors: ThemeColors): string {
   const norm = (s || "").toLowerCase();
-  if (norm.includes("pending") || norm === "chờ xử lý") return "#d97706";
-  if (norm.includes("review") || norm === "đang xem") return "#0052ce";
-  if (norm.includes("resolved") || norm === "đã xử lý") return "#16a34a";
-  if (norm.includes("reject") || norm === "từ chối") return "#dc2626";
-  return "#7e8592";
+  if (norm.includes("pending") || norm === "chờ xử lý") return colors.warning;
+  if (norm.includes("review") || norm === "đang xem") return colors.primary;
+  if (norm.includes("resolved") || norm === "đã xử lý") return colors.success;
+  if (norm.includes("reject") || norm === "từ chối") return colors.danger;
+  return colors.mutedForeground;
 }
 
-function accountColor(s: string): string {
-  if (s === "active") return "#16a34a";
-  if (s === "warning") return "#d97706";
-  if (["restricted", "temp_locked", "locked"].includes(s)) return "#dc2626";
-  return "#7e8592";
+function accountColor(s: string, colors: ThemeColors): string {
+  if (s === "active") return colors.success;
+  if (s === "warning") return colors.warning;
+  if (["restricted", "temp_locked", "locked"].includes(s)) return colors.danger;
+  return colors.mutedForeground;
 }
 
 // ── Metric card ───────────────────────────────────────────────────────────────
-function MetricCard({ label, value, icon }: { label: string; value?: number; icon: React.ComponentProps<typeof Feather>["name"] }) {
+function MetricCard({ label, value, icon }: { label: string; value?: number; icon: React.ComponentProps<typeof Icon>["name"] }) {
+  const { colors } = useAppTheme();
   return (
     <View className="flex-1 bg-surface rounded-2xl p-4 m-1 shadow-sm">
       <View className="flex-row items-center justify-between mb-2">
         <Text className="text-xs text-muted-foreground font-medium">{label}</Text>
-        <Feather name={icon} size={14} color="#7e8592" />
+        <Icon name={icon} size={14} color={colors.mutedForeground} />
       </View>
       <Text className="text-2xl font-bold text-foreground">
         {value !== undefined ? value.toLocaleString() : "–"}
@@ -106,6 +108,7 @@ function StatusBadge({ label, color }: { label: string; color: string }) {
 
 // ── Dashboard tab ─────────────────────────────────────────────────────────────
 function DashboardTab() {
+  const { colors } = useAppTheme();
   const [stats, setStats] = useState<Record<string, number>>({});
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,7 +132,7 @@ function DashboardTab() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center">
-        <ActivityIndicator size="large" color="#0052ce" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -143,12 +146,12 @@ function DashboardTab() {
         <View className="px-4 pt-4">
           <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Số liệu hệ thống</Text>
           <View className="flex-row mb-1">
-            <MetricCard label="Người dùng" value={stats.totalUsers} icon="users" />
-            <MetricCard label="Bài viết" value={stats.totalPosts} icon="file-text" />
+            <MetricCard label="Người dùng" value={stats.totalUsers} icon="friends" />
+            <MetricCard label="Bài viết" value={stats.totalPosts} icon="document" />
           </View>
           <View className="flex-row mb-4">
-            <MetricCard label="Báo cáo chờ" value={stats.pendingReports} icon="alert-triangle" />
-            <MetricCard label="Audit events" value={stats.systemActivities} icon="activity" />
+            <MetricCard label="Báo cáo chờ" value={stats.pendingReports} icon="warning" />
+            <MetricCard label="Audit events" value={stats.systemActivities} icon="pulse-outline" />
           </View>
           <Text className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Báo cáo gần đây</Text>
         </View>
@@ -156,7 +159,7 @@ function DashboardTab() {
       renderItem={({ item }) => {
         const status = String(item.status || "pending");
         const label = STATUS_LABEL[status] || status;
-        const color = statusColor(status);
+        const color = statusColor(status, colors);
         const type = TYPE_LABEL[String(item.targetType || item.type || "")] || String(item.targetType || item.type || "");
         return (
           <View className="mx-4 mb-2 bg-surface rounded-2xl p-3 shadow-sm flex-row items-center">
@@ -172,7 +175,7 @@ function DashboardTab() {
           </View>
         );
       }}
-      ListEmptyComponent={<EmptyState icon="📋" title="Chưa có báo cáo nào" />}
+      ListEmptyComponent={<EmptyState icon="document" title="Chưa có báo cáo nào" />}
       contentContainerStyle={{ paddingBottom: 100 }}
     />
   );
@@ -187,6 +190,7 @@ const REPORT_FILTERS = [
 ];
 
 function ReportsTab() {
+  const { colors } = useAppTheme();
   const [filter, setFilter] = useState("all");
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -270,7 +274,7 @@ function ReportsTab() {
       </ScrollView>
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#0052ce" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
@@ -280,7 +284,7 @@ function ReportsTab() {
           renderItem={({ item }) => {
             const status = String(item.status || "PENDING");
             const label = STATUS_LABEL[status] || status;
-            const color = statusColor(status);
+            const color = statusColor(status, colors);
             const type = TYPE_LABEL[String(item.targetType || item.type || "")] || String(item.targetType || item.type || "Báo cáo");
             const isLoading = actionLoading[Number(item.id)];
             return (
@@ -304,7 +308,7 @@ function ReportsTab() {
                     ) : null}
                   </View>
                   {isLoading ? (
-                    <ActivityIndicator size="small" color="#0052ce" />
+                    <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
                     <StatusBadge label={label} color={color} />
                   )}
@@ -312,7 +316,7 @@ function ReportsTab() {
               </TouchableOpacity>
             );
           }}
-          ListEmptyComponent={<EmptyState icon="🚩" title="Không có báo cáo" subtitle="Không tìm thấy báo cáo nào với bộ lọc hiện tại." />}
+          ListEmptyComponent={<EmptyState icon="flag" title="Không có báo cáo" subtitle="Không tìm thấy báo cáo nào với bộ lọc hiện tại." />}
           contentContainerStyle={{ paddingTop: 4, paddingBottom: 100 }}
         />
       )}
@@ -322,6 +326,7 @@ function ReportsTab() {
 
 // ── Users tab ─────────────────────────────────────────────────────────────────
 function UsersTab() {
+  const { colors } = useAppTheme();
   const [users, setUsers] = useState<any[]>([]);
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(true);
@@ -422,24 +427,24 @@ function UsersTab() {
     <View className="flex-1">
       <View className="px-4 pt-3 pb-2">
         <View className="flex-row items-center bg-surface border border-border rounded-xl px-3">
-          <Feather name="search" size={16} color="#7e8592" />
+          <Icon name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             value={keyword}
             onChangeText={setKeyword}
             placeholder="Tìm theo tên, email, ID..."
-            placeholderTextColor="#7e8592"
+            placeholderTextColor={colors.mutedForeground}
             className="flex-1 ml-2 py-2.5 text-sm text-foreground"
           />
           {keyword.length > 0 && (
             <TouchableOpacity onPress={() => setKeyword("")}>
-              <Feather name="x" size={16} color="#7e8592" />
+              <Icon name="close" size={16} color={colors.mutedForeground} />
             </TouchableOpacity>
           )}
         </View>
       </View>
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#0052ce" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
@@ -448,7 +453,7 @@ function UsersTab() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
           renderItem={({ item }) => {
             const initials = String(item.fullName || "U").split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
-            const acColor = accountColor(String(item.accountStatus || "active"));
+            const acColor = accountColor(String(item.accountStatus || "active"), colors);
             const acLabel = ACCOUNT_LABEL[String(item.accountStatus)] || String(item.accountStatus || "");
             const isLoading = actionLoading[Number(item.id)];
             return (
@@ -459,7 +464,7 @@ function UsersTab() {
               >
                 <View
                   className="w-10 h-10 rounded-full items-center justify-center mr-3"
-                  style={{ backgroundColor: "#0052ce22" }}
+                  style={{ backgroundColor: colors.primary + "22" }}
                 >
                   <Text className="text-sm font-bold text-primary">{initials}</Text>
                 </View>
@@ -469,10 +474,10 @@ function UsersTab() {
                 </View>
                 <View className="items-end gap-1">
                   {isLoading ? (
-                    <ActivityIndicator size="small" color="#0052ce" />
+                    <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
                     <>
-                      <StatusBadge label={ROLE_LABEL[item.role] || item.role || "user"} color="#0052ce" />
+                      <StatusBadge label={ROLE_LABEL[item.role] || item.role || "user"} color={colors.primary} />
                       <StatusBadge label={acLabel} color={acColor} />
                     </>
                   )}
@@ -480,7 +485,7 @@ function UsersTab() {
               </TouchableOpacity>
             );
           }}
-          ListEmptyComponent={<EmptyState icon="👥" title="Không tìm thấy người dùng" />}
+          ListEmptyComponent={<EmptyState icon="friends" title="Không tìm thấy người dùng" />}
           contentContainerStyle={{ paddingBottom: 100 }}
         />
       )}
@@ -496,6 +501,7 @@ const POST_FILTERS = [
 ];
 
 function PostsTab() {
+  const { colors } = useAppTheme();
   const [filter, setFilter] = useState("all");
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -578,7 +584,7 @@ function PostsTab() {
       </ScrollView>
       {loading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#0052ce" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
@@ -610,15 +616,15 @@ function PostsTab() {
                     ) : null}
                   </View>
                   {isLoading ? (
-                    <ActivityIndicator size="small" color="#0052ce" />
+                    <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
-                    <StatusBadge label={isHidden ? "Đã ẩn" : "Hiển thị"} color={isHidden ? "#dc2626" : "#16a34a"} />
+                    <StatusBadge label={isHidden ? "Đã ẩn" : "Hiển thị"} color={isHidden ? colors.danger : colors.success} />
                   )}
                 </View>
               </TouchableOpacity>
             );
           }}
-          ListEmptyComponent={<EmptyState icon="📝" title="Không có bài đăng" />}
+          ListEmptyComponent={<EmptyState icon="document" title="Không có bài đăng" />}
           contentContainerStyle={{ paddingTop: 4, paddingBottom: 100 }}
         />
       )}
@@ -628,6 +634,7 @@ function PostsTab() {
 
 // ── AdminScreen root ──────────────────────────────────────────────────────────
 export function AdminScreen({ user }: AdminScreenProps) {
+  const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<InternalTab>("dashboard");
 
@@ -645,7 +652,7 @@ export function AdminScreen({ user }: AdminScreenProps) {
       {/* Header */}
       <View className="px-4 pt-3 pb-2 bg-surface border-b border-border flex-row items-center">
         <View className="w-8 h-8 rounded-full bg-primary items-center justify-center mr-3">
-          <Feather name="shield" size={16} color="#fff" />
+          <Icon name="admin" size={16} color={colors.primaryForeground} />
         </View>
         <View>
           <Text className="text-base font-bold text-foreground">Quản trị viên</Text>
@@ -664,10 +671,10 @@ export function AdminScreen({ user }: AdminScreenProps) {
               className="flex-1 items-center py-3"
               activeOpacity={0.7}
             >
-              <Feather name={tab.icon} size={18} color={isActive ? "#0052ce" : "#7e8592"} />
+              <Icon name={tab.icon} size={18} color={isActive ? colors.primary : colors.mutedForeground} />
               <Text
                 className="text-[10px] font-semibold mt-1"
-                style={{ color: isActive ? "#0052ce" : "#7e8592" }}
+                style={{ color: isActive ? colors.primary : colors.mutedForeground }}
               >
                 {tab.label}
               </Text>

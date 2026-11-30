@@ -1,6 +1,11 @@
 import React, { useState } from "react";
-import { View, ScrollView, TouchableOpacity } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAppTheme } from "../../theme";
 import { Text } from "../common/Text";
+import { Icon } from "../common/Icon";
+import { SegmentedControl } from "../common/SegmentedControl";
 import { Input } from "../common/Input";
 import { Button } from "../common/Button";
 import { DatePickerField } from "../common/DatePickerField";
@@ -36,6 +41,8 @@ function dobToApiFormat(dob: string): string | undefined {
 }
 
 export function AuthForm({ onLogin }: AuthFormProps) {
+  const { colors, isDark } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<AuthMode>("login");
   const [emailOrPhone, setEmailOrPhone] = useState("");
   const [fullName, setFullName] = useState("");
@@ -217,318 +224,251 @@ export function AuthForm({ onLogin }: AuthFormProps) {
 
   const showTabs = mode === "login" || mode === "register";
 
+  const goTo = (next: AuthMode) => {
+    setMode(next);
+    resetForms();
+  };
+
+  /** Liên kết dạng chữ (Quên mật khẩu?, Quay về đăng nhập...). */
+  const TextLink = ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="link" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+      <Text className="text-primary font-semibold text-sm">{label}</Text>
+    </Pressable>
+  );
+
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ minHeight: "100%" }}
-      keyboardShouldPersistTaps="handled"
-    >
-      {/* Brand Header */}
-      <View className="bg-primary px-4 pt-12 pb-6">
-        <Text className="text-white text-4xl font-extrabold tracking-tight">
-          ZChat
-        </Text>
-        <Text className="text-white/80 text-sm mt-1">
-          Kết nối mọi lúc, mọi nơi
-        </Text>
-      </View>
+    <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 32 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header thương hiệu: gradient tím + logo */}
+        <LinearGradient
+          colors={[colors.accentFrom, colors.accentTo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ paddingTop: insets.top + 36, paddingBottom: 72, paddingHorizontal: 24 }}
+        >
+          {/* Vòng tròn trang trí */}
+          <View className="absolute rounded-full bg-white/10" style={{ width: 220, height: 220, top: -60, right: -70 }} />
+          <View className="absolute rounded-full bg-white/10" style={{ width: 120, height: 120, bottom: -30, left: -30 }} />
+          <View className="w-14 h-14 rounded-2xl bg-white/20 items-center justify-center mb-4">
+            <Icon name="chat" active size={30} color={colors.primaryForeground} />
+          </View>
+          <Text className="text-white text-4xl font-extrabold">ZChat</Text>
+          <Text className="text-white/85 text-[15px] mt-1">Kết nối mọi lúc, mọi nơi</Text>
+        </LinearGradient>
 
-      <View className="px-4 py-6 flex-1">
-        {/* Mode Tabs — hiện ở cả login và register */}
-        {showTabs && (
-          <View className="flex-row mb-6 bg-surface-secondary rounded-xl p-1">
-            {(["login", "register"] as AuthMode[]).map((m) => (
-              <TouchableOpacity
-                key={m}
-                className={`flex-1 py-2.5 rounded-lg ${mode === m ? "bg-surface shadow-sm" : "bg-transparent"}`}
-                onPress={() => {
-                  setMode(m);
-                  resetForms();
-                }}
-                activeOpacity={0.7}
-              >
-                <Text
-                  className={`text-center text-sm font-semibold ${mode === m ? "text-primary" : "text-muted-foreground"}`}
-                >
-                  {m === "login" ? "Đăng nhập" : "Đăng ký"}
+        {/* Thẻ form đè lên header */}
+        <View className="px-4 -mt-12">
+          <View
+            className={`bg-surface rounded-3xl p-5 ${isDark ? "border border-border" : ""}`}
+            style={!isDark ? { shadowColor: colors.foreground, shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 4 } : undefined}
+          >
+            {showTabs ? (
+              <View className="mb-5">
+                <SegmentedControl
+                  options={[
+                    { value: "login", label: "Đăng nhập" },
+                    { value: "register", label: "Đăng ký" },
+                  ]}
+                  value={mode as "login" | "register"}
+                  onChange={(next) => goTo(next)}
+                />
+              </View>
+            ) : (
+              <Pressable onPress={() => goTo("login")} hitSlop={8} accessibilityRole="button" accessibilityLabel="Quay về đăng nhập">
+                <View className="flex-row items-center mb-3 -ml-1">
+                  <Icon name="back" size={20} color={colors.primary} />
+                  <Text className="text-primary font-semibold text-sm">Đăng nhập</Text>
+                </View>
+              </Pressable>
+            )}
+
+            <Text className="text-2xl font-extrabold text-foreground mb-1">{modeTitle[mode]}</Text>
+            <Text className="text-sm text-muted-foreground mb-5">{modeSubtitle[mode]}</Text>
+
+            {/* Lỗi / thành công */}
+            {error ? (
+              <View className="flex-row items-start bg-danger-soft rounded-2xl px-4 py-3 mb-4" accessibilityLiveRegion="polite">
+                <Icon name="alert" size={18} color={colors.danger} style={{ marginRight: 8, marginTop: 1 }} />
+                <Text className="text-danger text-sm font-medium flex-1">{error}</Text>
+              </View>
+            ) : null}
+            {success ? (
+              <View className="flex-row items-start bg-success-soft rounded-2xl px-4 py-3 mb-4" accessibilityLiveRegion="polite">
+                <Icon name="checkCircle" size={18} color={colors.success} style={{ marginRight: 8, marginTop: 1 }} />
+                <Text className="text-success text-sm font-medium flex-1">{success}</Text>
+              </View>
+            ) : null}
+
+            {/* ── LOGIN ── */}
+            {mode === "login" && (
+              <View>
+                <Input
+                  label="Email hoặc số điện thoại"
+                  icon="mail"
+                  placeholder="example@email.com"
+                  value={emailOrPhone}
+                  onChangeText={setEmailOrPhone}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="username"
+                  returnKeyType="next"
+                />
+                <Input
+                  label="Mật khẩu"
+                  icon="lock"
+                  placeholder="Nhập mật khẩu"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoComplete="password"
+                  returnKeyType="go"
+                  onSubmitEditing={handleLogin}
+                />
+                <View className="self-end mb-5 -mt-1">
+                  <TextLink label="Quên mật khẩu?" onPress={() => goTo("forgot")} />
+                </View>
+                <Button title={isLoading ? "Đang đăng nhập..." : "Đăng nhập"} onPress={handleLogin} loading={isLoading} />
+              </View>
+            )}
+
+            {/* ── REGISTER ── */}
+            {mode === "register" && (
+              <View>
+                <Input
+                  label="Họ và tên *"
+                  icon="profile"
+                  placeholder="Nguyễn Văn A"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                  autoComplete="name"
+                />
+                <Input
+                  label="Email hoặc số điện thoại *"
+                  icon="mail"
+                  placeholder="example@email.com"
+                  value={emailOrPhone}
+                  onChangeText={setEmailOrPhone}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+                <DatePickerField label="Ngày sinh" value={dateOfBirth} onChange={setDateOfBirth} />
+                <View className="mb-4">
+                  <Text className="text-sm font-semibold text-foreground mb-1.5">Giới tính</Text>
+                  <SegmentedControl
+                    options={GENDER_OPTIONS.map(({ value, label }) => ({ value, label }))}
+                    value={gender}
+                    onChange={setGender}
+                  />
+                </View>
+                <Input
+                  label="Mật khẩu *"
+                  icon="lock"
+                  placeholder="Tối thiểu 8 ký tự"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoComplete="new-password"
+                  hint="Ít nhất 8 ký tự"
+                />
+                <Input
+                  label="Xác nhận mật khẩu *"
+                  icon="lock"
+                  placeholder="Nhập lại mật khẩu"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry
+                  autoComplete="new-password"
+                />
+                <Button title={isLoading ? "Đang đăng ký..." : "Tạo tài khoản"} onPress={handleRegister} loading={isLoading} />
+                <View className="flex-row justify-center items-center mt-5">
+                  <Text className="text-muted-foreground text-sm">Đã có tài khoản? </Text>
+                  <TextLink label="Đăng nhập" onPress={() => goTo("login")} />
+                </View>
+              </View>
+            )}
+
+            {/* ── VERIFY ── */}
+            {mode === "verify" && (
+              <View>
+                <Text className="text-sm text-muted-foreground mb-5">
+                  Nhập mã OTP đã gửi tới <Text className="font-semibold text-foreground">{emailOrPhone}</Text>
                 </Text>
-              </TouchableOpacity>
-            ))}
+                <Input
+                  label="Mã OTP"
+                  icon="key-outline"
+                  placeholder="Nhập mã 6 số"
+                  value={code}
+                  onChangeText={setCode}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                />
+                <Button title={isLoading ? "Đang xác thực..." : "Xác thực"} onPress={handleVerify} loading={isLoading} />
+              </View>
+            )}
+
+            {/* ── FORGOT ── */}
+            {mode === "forgot" && (
+              <View>
+                <Input
+                  label="Email hoặc số điện thoại"
+                  icon="mail"
+                  placeholder="example@email.com"
+                  value={emailOrPhone}
+                  onChangeText={setEmailOrPhone}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+                <Button title={isLoading ? "Đang gửi..." : "Gửi mã đặt lại"} onPress={handleForgot} loading={isLoading} />
+              </View>
+            )}
+
+            {/* ── RESET ── */}
+            {mode === "reset" && (
+              <View>
+                <Input
+                  label="Mã đặt lại"
+                  icon="key-outline"
+                  placeholder="Nhập mã từ email/SMS"
+                  value={code}
+                  onChangeText={setCode}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                />
+                <Input
+                  label="Mật khẩu mới"
+                  icon="lock"
+                  placeholder="Tối thiểu 8 ký tự"
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  secureTextEntry
+                  autoComplete="new-password"
+                />
+                <Button title={isLoading ? "Đang đặt lại..." : "Đặt lại mật khẩu"} onPress={handleReset} loading={isLoading} />
+              </View>
+            )}
           </View>
-        )}
 
-        <Text className="text-2xl font-extrabold text-foreground mb-1 tracking-tight">
-          {modeTitle[mode]}
-        </Text>
-        <Text className="text-sm text-muted-foreground mb-6">
-          {modeSubtitle[mode]}
-        </Text>
-
-        {/* Error / Success */}
-        {error ? (
-          <View className="bg-red-50 border border-[#fecaca] rounded-xl px-4 py-3 mb-4">
-            <Text className="text-danger text-sm font-medium">{error}</Text>
-          </View>
-        ) : null}
-        {success ? (
-          <View className="bg-green-50 border border-[#bbf7d0] rounded-xl px-4 py-3 mb-4">
-            <Text className="text-success text-sm font-medium">{success}</Text>
-          </View>
-        ) : null}
-
-        {/* ── LOGIN ── */}
-        {mode === "login" && (
-          <View>
-            <Input
-              label="Email hoặc số điện thoại"
-              icon="📧"
-              placeholder="example@email.com"
-              value={emailOrPhone}
-              onChangeText={setEmailOrPhone}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <Input
-              label="Mật khẩu"
-              icon="🔒"
-              placeholder="Nhập mật khẩu"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-            <TouchableOpacity
-              className="self-end mb-4 -mt-1"
-              onPress={() => {
-                setMode("forgot");
-                resetForms();
-              }}
-              activeOpacity={0.7}
-            >
-              <Text className="text-primary font-semibold text-sm">
-                Quên mật khẩu?
-              </Text>
-            </TouchableOpacity>
-            <Button
-              title={isLoading ? "Đang đăng nhập..." : "Đăng nhập"}
-              onPress={handleLogin}
-              loading={isLoading}
-            />
-          </View>
-        )}
-
-        {/* ── REGISTER ── */}
-        {mode === "register" && (
-          <View>
-            <Input
-              label="Họ và tên *"
-              icon="👤"
-              placeholder="Nguyễn Văn A"
-              value={fullName}
-              onChangeText={setFullName}
-              autoCapitalize="words"
-            />
-            <Input
-              label="Email hoặc số điện thoại *"
-              icon="📧"
-              placeholder="example@email.com"
-              value={emailOrPhone}
-              onChangeText={setEmailOrPhone}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-
-            {/* Ngày sinh */}
-            <DatePickerField
-              label="Ngày sinh"
-              value={dateOfBirth}
-              onChange={setDateOfBirth}
-            />
-
-            {/* Giới tính — pill buttons */}
-            <View className="mb-3">
-              <Text className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-                Giới tính
-              </Text>
-              <View className="flex-row gap-2">
-                {GENDER_OPTIONS.map(({ value, label }) => (
-                  <TouchableOpacity
-                    key={value}
-                    onPress={() => setGender(value)}
-                    activeOpacity={0.75}
-                    className={`flex-1 py-3 rounded-xl border items-center ${
-                      gender === value
-                        ? "bg-primary border-primary"
-                        : "bg-surface border-border"
-                    }`}
-                  >
-                    <Text
-                      className={`text-sm font-semibold ${
-                        gender === value ? "text-white" : "text-foreground"
-                      }`}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+          {/* Gợi ý môi trường dev */}
+          {mode === "login" && (
+            <View className="mt-4 flex-row items-start bg-primary-soft rounded-2xl px-4 py-3">
+              <Icon name="info" size={16} color={colors.primary} style={{ marginRight: 8, marginTop: 1 }} />
+              <View className="flex-1">
+                <Text className="text-primary font-semibold text-xs">Chế độ phát triển</Text>
+                <Text className="text-muted-foreground text-xs mt-0.5">
+                  Khi chưa cấu hình email/SMS, mã OTP hiển thị ngay trên màn hình.
+                </Text>
               </View>
             </View>
-
-            <Input
-              label="Mật khẩu *"
-              icon="🔒"
-              placeholder="Tối thiểu 8 ký tự"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-            <Input
-              label="Xác nhận mật khẩu *"
-              icon="🔐"
-              placeholder="Nhập lại mật khẩu"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-            />
-
-            <Button
-              title={isLoading ? "Đang đăng ký..." : "Tạo tài khoản"}
-              onPress={handleRegister}
-              loading={isLoading}
-            />
-
-            <View className="flex-row justify-center mt-4">
-              <Text className="text-muted-foreground text-sm">
-                Đã có tài khoản?{" "}
-              </Text>
-              <TouchableOpacity
-                onPress={() => {
-                  setMode("login");
-                  resetForms();
-                }}
-                activeOpacity={0.7}
-              >
-                <Text className="text-primary font-semibold text-sm">
-                  Đăng nhập
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ── VERIFY ── */}
-        {mode === "verify" && (
-          <View>
-            <Text className="text-sm text-muted-foreground mb-6">
-              Nhập mã OTP đã gửi tới{" "}
-              <Text className="font-semibold text-foreground">{emailOrPhone}</Text>
-            </Text>
-            <Input
-              label="Mã OTP"
-              placeholder="Nhập mã 6 số"
-              value={code}
-              onChangeText={setCode}
-              keyboardType="number-pad"
-              maxLength={6}
-            />
-            <Button
-              title={isLoading ? "Đang xác thực..." : "Xác thực"}
-              onPress={handleVerify}
-              loading={isLoading}
-            />
-            <View className="flex-row justify-center mt-4">
-              <TouchableOpacity onPress={() => setMode("login")} activeOpacity={0.7}>
-                <Text className="text-primary font-semibold text-sm">
-                  Quay về đăng nhập
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ── FORGOT ── */}
-        {mode === "forgot" && (
-          <View>
-            <Input
-              label="Email hoặc số điện thoại"
-              icon="📧"
-              placeholder="example@email.com"
-              value={emailOrPhone}
-              onChangeText={setEmailOrPhone}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <Button
-              title={isLoading ? "Đang gửi..." : "Gửi mã đặt lại"}
-              onPress={handleForgot}
-              loading={isLoading}
-            />
-            <View className="flex-row justify-center mt-4">
-              <TouchableOpacity
-                onPress={() => {
-                  setMode("login");
-                  resetForms();
-                }}
-                activeOpacity={0.7}
-              >
-                <Text className="text-primary font-semibold text-sm">
-                  Quay về đăng nhập
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* ── RESET ── */}
-        {mode === "reset" && (
-          <View>
-            <Input
-              label="Mã đặt lại"
-              placeholder="Nhập mã từ email/SMS"
-              value={code}
-              onChangeText={setCode}
-              keyboardType="number-pad"
-            />
-            <Input
-              label="Mật khẩu mới"
-              placeholder="Tối thiểu 8 ký tự"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              secureTextEntry
-            />
-            <Button
-              title={isLoading ? "Đang đặt lại..." : "Đặt lại mật khẩu"}
-              onPress={handleReset}
-              loading={isLoading}
-            />
-            <View className="flex-row justify-center mt-4">
-              <TouchableOpacity
-                onPress={() => {
-                  setMode("login");
-                  resetForms();
-                }}
-                activeOpacity={0.7}
-              >
-                <Text className="text-primary font-semibold text-sm">
-                  Quay về đăng nhập
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-
-        {/* Demo hint */}
-        {mode === "login" && (
-          <View className="mt-6 bg-blue-50 rounded-xl px-4 py-3 border border-blue-200">
-            <Text className="text-primary font-semibold text-xs">
-              💡 Demo mode
-            </Text>
-            <Text className="text-muted-foreground text-xs mt-1">
-              Trong môi trường dev, OTP hiển thị trực tiếp. Không cần check
-              email.
-            </Text>
-          </View>
-        )}
-      </View>
-    </ScrollView>
+          )}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useAppTheme } from "../../theme";
 import {
   View,
   Modal,
@@ -27,6 +28,7 @@ export function CommentModal({
   onClose,
   onSubmit,
 }: CommentModalProps) {
+  const { colors } = useAppTheme();
   const [comment, setComment] = useState("");
   const [comments, setComments] = useState<FeedComment[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -74,7 +76,7 @@ export function CommentModal({
         keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
       >
         <Pressable
-          className="flex-1 bg-black/50 justify-end"
+          className="flex-1 bg-overlay justify-end"
           onPress={Keyboard.dismiss}
         >
           <Pressable
@@ -127,7 +129,7 @@ export function CommentModal({
               <TextInput
                 className="flex-1 h-11 rounded-xl border border-border bg-surface-secondary px-4 text-sm text-foreground"
                 placeholder="Viết bình luận..."
-                placeholderTextColor="#7e8592"
+                placeholderTextColor={colors.mutedForeground}
                 value={comment}
                 onChangeText={setComment}
               />

@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppTheme } from "../theme";
 import { ActivityIndicator, FlatList, TouchableOpacity, View } from "react-native";
 import { Text } from "../components/common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon, type IconName } from "../components/common/Icon";
 import { Avatar } from "../components/common/Avatar";
 import { Card } from "../components/common/Card";
 import { EmptyState } from "../components/common/EmptyState";
 import { TopBar } from "../components/common/TopBar";
+import { SegmentedControl } from "../components/common/SegmentedControl";
+import { Button } from "../components/common/Button";
+import { IconButton } from "../components/common/IconButton";
+import { LinearGradient } from "expo-linear-gradient";
 import { api } from "../lib/api";
 import type { AuthUser, FeedPost } from "../types";
 
@@ -35,6 +40,7 @@ export function MyProfileScreen({
   onOpenSettings,
   onOpenPost,
 }: MyProfileScreenProps) {
+  const { colors } = useAppTheme();
   const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
   const [isLoading, setIsLoading] = useState(true);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -91,9 +97,9 @@ export function MyProfileScreen({
   const data = activeTab === "posts" ? ownPosts : activeTab === "shares" ? sharedPosts : savedPosts;
   const loading = activeTab === "saved" ? isLoadingSaved : isLoading;
 
-  const TABS: { key: ProfileTab; label: string; icon: string }[] = [
-    { key: "posts",  label: "Bài viết",  icon: "file-text" },
-    { key: "shares", label: "Chia sẻ",   icon: "share-2" },
+  const TABS: { key: ProfileTab; label: string; icon: IconName }[] = [
+    { key: "posts",  label: "Bài viết",  icon: "document" },
+    { key: "shares", label: "Chia sẻ",   icon: "share" },
     { key: "saved",  label: "Đã lưu",    icon: "bookmark" },
   ];
 
@@ -101,81 +107,69 @@ export function MyProfileScreen({
     <View className="flex-1 bg-background">
       <TopBar
         title="Hồ sơ"
+        variant="large"
         rightAction={
-          <TouchableOpacity
-            className="w-10 h-10 items-center justify-center"
-            activeOpacity={0.75}
-            onPress={onOpenSettings}
-          >
-            <Feather name="settings" size={18} color="#4b5563" />
-          </TouchableOpacity>
+          <IconButton icon="settings" variant="surface" onPress={onOpenSettings} accessibilityLabel="Cài đặt" iconSize={20} />
         }
       />
 
       <FlatList
         data={data}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 100 }}
         ListHeaderComponent={
           <>
-            <Card style={{ marginBottom: 12 }}>
-              <View className="items-center">
-                <Avatar
-                  name={user.fullName}
-                  avatarUrl={user.avatarUrl}
-                  size="lg"
-                />
-                <Text className="mt-3 text-lg font-bold text-foreground">
-                  {user.fullName}
-                </Text>
-                <Text className="text-xs text-muted-foreground">
-                  {user.email || user.phone || "Tài khoản ZChat"}
-                </Text>
-                <View className="flex-row items-center mt-3 gap-4">
-                  <Text className="text-xs text-muted-foreground">
-                    Bài viết: {ownPosts.length}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    Chia sẻ: {sharedPosts.length}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    Đã lưu: {savedPosts.length}
-                  </Text>
+            {/* Ảnh bìa gradient + avatar đè lên */}
+            <Card size="none" className="mb-3 overflow-hidden">
+              <LinearGradient
+                colors={[colors.accentFrom, colors.accentTo]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ height: 110 }}
+              />
+              <View className="items-center px-4 pb-5" style={{ marginTop: -48 }}>
+                <Avatar name={user.fullName} avatarUrl={user.avatarUrl} size="xl" ring />
+                <Text className="mt-3 text-xl font-extrabold text-foreground text-center">{user.fullName}</Text>
+                <Text className="text-sm text-muted-foreground mt-0.5">{user.email || user.phone || "Tài khoản ZChat"}</Text>
+
+                <View className="flex-row self-stretch mt-5">
+                  {[
+                    { label: "Bài viết", value: ownPosts.length },
+                    { label: "Chia sẻ", value: sharedPosts.length },
+                    { label: "Đã lưu", value: savedPosts.length },
+                  ].map((stat, index) => (
+                    <View key={stat.label} className={`flex-1 items-center ${index > 0 ? "border-l border-border" : ""}`}>
+                      <Text className="text-xl font-extrabold text-foreground">{stat.value}</Text>
+                      <Text className="text-xs text-muted-foreground mt-0.5">{stat.label}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View className="self-stretch mt-5">
+                  <Button title="Chỉnh sửa hồ sơ" variant="soft" leftIcon="edit" onPress={onOpenSettings} size="sm" />
                 </View>
               </View>
             </Card>
 
-            <View className="rounded-2xl bg-surface border border-border p-1 flex-row mb-3">
-              {TABS.map((tab) => (
-                <TouchableOpacity
-                  key={tab.key}
-                  className={`flex-1 h-10 rounded-xl items-center justify-center flex-row gap-1 ${activeTab === tab.key ? "bg-primary" : "bg-transparent"}`}
-                  onPress={() => setActiveTab(tab.key)}
-                >
-                  <Feather
-                    name={tab.icon as any}
-                    size={12}
-                    color={activeTab === tab.key ? "#ffffff" : "#6b7280"}
-                  />
-                  <Text
-                    className={`text-xs font-semibold ${activeTab === tab.key ? "text-white" : "text-muted-foreground"}`}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            <View className="mb-3">
+              <SegmentedControl
+                options={TABS.map((tab) => ({ value: tab.key, label: tab.label, icon: tab.icon }))}
+                value={activeTab}
+                onChange={setActiveTab}
+              />
             </View>
 
             {status ? (
-              <View className="bg-red-50 border border-[#fecaca] rounded-xl px-4 py-3 mb-3">
-                <Text className="text-danger text-sm">{status}</Text>
+              <View className="flex-row items-center bg-danger-soft rounded-2xl px-4 py-3 mb-3">
+                <Icon name="alert" size={18} color={colors.danger} style={{ marginRight: 8 }} />
+                <Text className="text-danger text-sm flex-1">{status}</Text>
               </View>
             ) : null}
           </>
         }
         renderItem={({ item }) => (
           <TouchableOpacity
-            className="mb-3 rounded-2xl bg-surface border border-border px-4 py-3"
+            className="mb-2.5 rounded-2xl bg-surface border border-border px-4 py-3.5"
             activeOpacity={0.8}
             onPress={() => onOpenPost?.(item.id)}
           >
@@ -184,7 +178,7 @@ export function MyProfileScreen({
                 {new Date(item.createdAt).toLocaleDateString("vi-VN")} ·{" "}
                 {item.visibility === "private" ? "Riêng tư" : "Công khai"}
               </Text>
-              <Feather name="chevron-right" size={14} color="#6b7280" />
+              <Icon name="forward" size={14} color={colors.mutedForeground} />
             </View>
             <Text className="text-sm text-foreground" numberOfLines={4}>
               {activeTab === "shares"
@@ -196,7 +190,7 @@ export function MyProfileScreen({
         ListEmptyComponent={
           !loading ? (
             <EmptyState
-              icon={activeTab === "shares" ? "🔁" : activeTab === "saved" ? "🔖" : "📝"}
+              icon={activeTab === "shares" ? "share" : activeTab === "saved" ? "bookmark" : "document"}
               title={
                 activeTab === "shares"
                   ? "Chưa có bài viết chia sẻ"
@@ -214,7 +208,7 @@ export function MyProfileScreen({
             />
           ) : (
             <View className="py-8 items-center">
-              <ActivityIndicator color="#0052ce" />
+              <ActivityIndicator color={colors.primary} />
             </View>
           )
         }

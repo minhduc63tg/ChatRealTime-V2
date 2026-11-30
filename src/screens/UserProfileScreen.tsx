@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
   FlatList,
@@ -36,6 +37,7 @@ export function UserProfileScreen({
   onMessageUser,
   onOpenPost,
 }: UserProfileScreenProps) {
+  const { colors } = useAppTheme();
   const [profile, setProfile] = useState<AuthUser | null>(null);
   const [relationship, setRelationship] = useState<RelationshipStatus>("none");
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -181,7 +183,7 @@ export function UserProfileScreen({
       <View className="flex-1 bg-background">
         <TopBar title="Hồ sơ người dùng" leftAction={{ label: "Quay lại", onPress: onBack }} />
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#0052ce" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       </View>
     );
@@ -230,7 +232,7 @@ export function UserProfileScreen({
             <Card>
               <View className="items-center">
                 <View>
-                  <Avatar name={profile.fullName} avatarUrl={profile.avatarUrl} size="lg" />
+                  <Avatar name={profile.fullName} avatarUrl={profile.avatarUrl} size="xl" ring />
                   {isOnline ? (
                     <View
                       style={{
@@ -240,9 +242,9 @@ export function UserProfileScreen({
                         width: 16,
                         height: 16,
                         borderRadius: 8,
-                        backgroundColor: "#16a34a",
+                        backgroundColor: colors.success,
                         borderWidth: 2,
-                        borderColor: "#ffffff",
+                        borderColor: colors.primaryForeground,
                       }}
                     />
                   ) : null}
@@ -366,7 +368,7 @@ export function UserProfileScreen({
         animationType="fade"
         onRequestClose={() => setShowReportModal(false)}
       >
-        <View className="flex-1 bg-black/45 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full rounded-2xl bg-surface border border-border p-4">
             <Text className="text-base font-bold text-foreground">Báo cáo tài khoản</Text>
             <Text className="text-sm text-muted-foreground mt-1">
@@ -376,17 +378,17 @@ export function UserProfileScreen({
               value={reportReason}
               onChangeText={setReportReason}
               placeholder="Lý do báo cáo..."
-              placeholderTextColor="#7e8592"
+              placeholderTextColor={colors.mutedForeground}
               multiline
               style={{
                 minHeight: 90,
                 marginTop: 12,
                 borderWidth: 1,
-                borderColor: "#d1d5db",
+                borderColor: colors.border,
                 borderRadius: 12,
                 paddingHorizontal: 12,
                 paddingVertical: 10,
-                color: "#111827",
+                color: colors.foreground,
                 textAlignVertical: "top",
               }}
             />

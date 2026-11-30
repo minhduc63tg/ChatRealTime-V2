@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAppTheme } from "../theme";
 import {
   View,
   TouchableOpacity,
@@ -9,9 +10,12 @@ import {
   Alert,
 } from "react-native";
 import { Text, TextInput } from "../components/common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/common/Icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopBar } from "../components/common/TopBar";
+import { IconButton } from "../components/common/IconButton";
+import { Chip } from "../components/common/Chip";
+import { LinearGradient } from "expo-linear-gradient";
 import { api } from "../lib/api";
 
 interface ChatMessage {
@@ -28,7 +32,7 @@ interface AIChatScreenProps {
 const WELCOME_MSG: ChatMessage = {
   id: "welcome",
   role: "ai",
-  text: "Xin chào! Tôi là ZChat AI — trợ lý thông minh của bạn. Hỏi tôi bất cứ điều gì nhé! 🤖",
+  text: "Xin chào! Tôi là ZChat AI — trợ lý thông minh của bạn. Hỏi tôi bất cứ điều gì về cách dùng ZChat nhé!",
   createdAt: new Date().toISOString(),
 };
 
@@ -42,6 +46,7 @@ function formatTime(iso: string) {
 }
 
 function TypingDots() {
+  const { colors } = useAppTheme();
   const dot1 = useRef(new Animated.Value(0)).current;
   const dot2 = useRef(new Animated.Value(0)).current;
   const dot3 = useRef(new Animated.Value(0)).current;
@@ -70,7 +75,7 @@ function TypingDots() {
       {[dot1, dot2, dot3].map((dot, i) => (
         <Animated.View
           key={i}
-          style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#6b7280", opacity: dot }}
+          style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.mutedForeground, opacity: dot }}
         />
       ))}
     </View>
@@ -78,6 +83,7 @@ function TypingDots() {
 }
 
 export function AIChatScreen({ onExit }: AIChatScreenProps) {
+  const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [input, setInput] = useState("");
@@ -222,9 +228,14 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
     return (
       <View className={`flex-row mb-2.5 px-3 ${isUser ? "justify-end" : "justify-start"}`}>
         {!isUser && (
-          <View className="w-8 h-8 rounded-full bg-primary items-center justify-center mr-2 self-end">
-            <Text style={{ fontSize: 16 }}>🤖</Text>
-          </View>
+          <LinearGradient
+            colors={[colors.accentFrom, colors.accentTo]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8, alignSelf: "flex-end" }}
+          >
+            <Icon name="sparkles" active size={16} color={colors.primaryForeground} />
+          </LinearGradient>
         )}
 
         <View style={{ maxWidth: "75%" }}>
@@ -234,15 +245,14 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
             delayLongPress={500}
             className={`px-[14px] py-[10px] ${
               isUser
-                ? "bg-primary rounded-[18px] rounded-br-[4px]"
-                : "bg-surface-secondary rounded-[18px] rounded-bl-[4px]"
+                ? "bg-primary rounded-[20px] rounded-br-[6px]"
+                : "bg-surface-secondary rounded-[20px] rounded-bl-[6px]"
             }`}
-            style={{ shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 3, elevation: 1 }}
           >
             {isTyping ? (
               <TypingDots />
             ) : (
-              <Text className={`text-sm leading-5 ${isUser ? "text-white" : "text-foreground"}`}>
+              <Text className={`text-[15px] leading-[22px] ${isUser ? "text-primary-foreground" : "text-foreground"}`}>
                 {item.text}
               </Text>
             )}
@@ -265,50 +275,33 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
     >
       <TopBar
         title="ZChat AI"
-        leftAction={
-          onExit
-            ? { label: "Quay lại", onPress: onExit }
-            : undefined
-        }
+        subtitle="Trợ lý luôn sẵn sàng"
+        onBack={onExit}
         rightAction={
-          <View className="flex-row items-center gap-2">
-            <TouchableOpacity
-              onPress={() => { void handleSummarize(); }}
-              disabled={isSending || messages.length <= 1}
-              className="w-10 h-10 items-center justify-center"
-              activeOpacity={0.7}
-            >
-              <Feather
-                name="file-text"
-                size={20}
-                color={isSending || messages.length <= 1 ? "#d1d5db" : "#0052ce"}
-              />
-            </TouchableOpacity>
-            <View className="bg-green-50 rounded-full px-2.5 py-1">
-              <Text className="text-[11px] text-success font-semibold">● Online</Text>
-            </View>
-          </View>
+          <IconButton
+            icon="document"
+            variant="soft"
+            size={36}
+            iconSize={18}
+            onPress={() => { void handleSummarize(); }}
+            disabled={isSending || messages.length <= 1}
+            accessibilityLabel="Tóm tắt cuộc trò chuyện"
+          />
         }
       />
 
       {/* Gợi ý ban đầu */}
       {messages.length === 1 && !isLoadingHistory && (
         <View className="px-4 pt-3 pb-1">
-          <Text className="text-xs text-muted-foreground mb-2 font-semibold">Gợi ý câu hỏi:</Text>
-          <View className="flex-row flex-wrap gap-2">
+          <Text className="text-xs text-muted-foreground mb-2 font-semibold">Gợi ý câu hỏi</Text>
+          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
             {[
               "Hướng dẫn đăng bài viết",
               "Cách kết bạn?",
               "Tính năng nhắn tin nhóm",
               "Cách thay đổi mật khẩu?",
             ].map((q) => (
-              <TouchableOpacity
-                key={q}
-                onPress={() => setInput(q)}
-                className="bg-indigo-100 rounded-full px-3 py-1.5"
-              >
-                <Text className="text-xs text-indigo-600">{q}</Text>
-              </TouchableOpacity>
+              <Chip key={q} label={q} icon="sparkles" onPress={() => setInput(q)} />
             ))}
           </View>
         </View>
@@ -317,7 +310,7 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
       {/* Danh sách tin nhắn */}
       {isLoadingHistory ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#0052ce" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
@@ -338,10 +331,10 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
         <TextInput
-          className="flex-1 bg-surface-secondary rounded-[22px] px-4 py-2.5 text-sm text-foreground"
+          className="flex-1 bg-surface-secondary rounded-[22px] px-4 py-2.5 text-[15px] text-foreground"
           style={{ minHeight: 44, maxHeight: 120 }}
           placeholder="Nhắn tin với AI..."
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.mutedForeground}
           value={input}
           onChangeText={setInput}
           multiline
@@ -352,16 +345,23 @@ export function AIChatScreen({ onExit }: AIChatScreenProps) {
         <TouchableOpacity
           onPress={handleSend}
           disabled={!input.trim() || isSending}
-          className={`w-11 h-11 rounded-full items-center justify-center ${
-            !input.trim() || isSending ? "bg-border" : "bg-primary"
-          }`}
+          accessibilityRole="button"
+          accessibilityLabel="Gửi câu hỏi"
           activeOpacity={0.8}
+          style={{ opacity: !input.trim() && !isSending ? 0.45 : 1 }}
         >
-          {isSending ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Text style={{ fontSize: 18 }}>➤</Text>
-          )}
+          <LinearGradient
+            colors={[colors.accentFrom, colors.accentTo]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" }}
+          >
+            {isSending ? (
+              <ActivityIndicator size="small" color={colors.primaryForeground} />
+            ) : (
+              <Icon name="send" size={19} color={colors.primaryForeground} style={{ marginLeft: 2 }} />
+            )}
+          </LinearGradient>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
   Alert,
@@ -13,8 +14,9 @@ import {
 } from "react-native";
 import { Text } from "../components/common/Text";
 import * as ImagePicker from "expo-image-picker";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/common/Icon";
 import { TopBar } from "../components/common/TopBar";
+import { SegmentedControl } from "../components/common/SegmentedControl";
 import { Card } from "../components/common/Card";
 import { Input } from "../components/common/Input";
 import { Button } from "../components/common/Button";
@@ -36,6 +38,7 @@ export function ProfileScreen({
   onUserUpdated,
   onBack,
 }: ProfileScreenProps) {
+  const { colors, preference, setPreference } = useAppTheme();
   const [fullName, setFullName] = useState(user.fullName);
   const [dateOfBirth, setDateOfBirth] = useState(user.dateOfBirth || "");
   const [gender, setGender] = useState(user.gender || "");
@@ -215,7 +218,7 @@ export function ProfileScreen({
               onPress={() => setShowSettingsModal(true)}
               activeOpacity={0.75}
             >
-              <Feather name="settings" size={18} color="#4b5563" />
+              <Icon name="settings" size={18} color={colors.mutedForeground} />
             </TouchableOpacity>
           ) : undefined
         }
@@ -227,7 +230,8 @@ export function ProfileScreen({
             <Avatar
               name={fullName || user.fullName}
               avatarUrl={avatarUrl}
-              size="lg"
+              size="xl"
+              ring
             />
             <Text className="mt-3 text-lg font-bold text-foreground">
               {fullName || user.fullName}
@@ -236,26 +240,44 @@ export function ProfileScreen({
               {user.email || user.phone || "Tài khoản ZChat"}
             </Text>
 
-            <TouchableOpacity
-              className="mt-3 rounded-full border border-border bg-surface-secondary px-3 py-2"
-              onPress={() => {
-                void handleChangeAvatar();
-              }}
-              disabled={isUploadingAvatar}
-              activeOpacity={0.8}
-            >
-              <View className="flex-row items-center">
-                {isUploadingAvatar ? (
-                  <ActivityIndicator size="small" color="#0052ce" />
-                ) : (
-                  <Feather name="camera" size={14} color="#0052ce" />
-                )}
-                <Text className="text-primary font-semibold text-xs ml-2">
-                  {isUploadingAvatar ? "Đang tải lên..." : "Đổi avatar"}
-                </Text>
-              </View>
-            </TouchableOpacity>
+            <View className="mt-4">
+              <Button
+                title={isUploadingAvatar ? "Đang tải lên..." : "Đổi ảnh đại diện"}
+                variant="soft"
+                size="sm"
+                leftIcon="camera"
+                fullWidth={false}
+                loading={isUploadingAvatar}
+                onPress={() => {
+                  void handleChangeAvatar();
+                }}
+              />
+            </View>
           </View>
+        </Card>
+
+        {/* Giao diện: Sáng / Tối / Theo hệ thống (lưu lại cho lần mở sau) */}
+        <Card style={{ marginBottom: 12 }}>
+          <View className="flex-row items-center mb-1">
+            <Icon name="moon" size={18} color={colors.primary} style={{ marginRight: 8 }} />
+            <Text className="text-base font-bold text-foreground">Giao diện</Text>
+          </View>
+          <Text className="text-xs text-muted-foreground mb-3">
+            {preference === "system"
+              ? "Đang tự đổi theo chế độ sáng/tối của điện thoại."
+              : preference === "dark"
+                ? "Luôn dùng giao diện tối."
+                : "Luôn dùng giao diện sáng."}
+          </Text>
+          <SegmentedControl
+            options={[
+              { value: "light", label: "Sáng", icon: "sun" },
+              { value: "dark", label: "Tối", icon: "moon" },
+              { value: "system", label: "Hệ thống", icon: "phoneTheme" },
+            ]}
+            value={preference}
+            onChange={setPreference}
+          />
         </Card>
 
         <Card style={{ marginBottom: 12 }}>
@@ -291,21 +313,15 @@ export function ProfileScreen({
             loading={isSaving}
           />
 
-          <TouchableOpacity
-            className="mt-3 h-11 rounded-xl border border-border bg-surface-secondary items-center justify-center"
-            onPress={() => setShowSettingsModal(true)}
-            activeOpacity={0.8}
-          >
-            <Text className="text-sm font-semibold text-foreground">
-              Quản lý tài khoản và mật khẩu
-            </Text>
-          </TouchableOpacity>
+          <View className="mt-3">
+            <Button title="Quản lý tài khoản và mật khẩu" variant="secondary" leftIcon="lock" onPress={() => setShowSettingsModal(true)} />
+          </View>
         </Card>
 
         <Card style={{ marginBottom: 12 }}>
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-base font-bold text-foreground">Quyền riêng tư</Text>
-            {isLoadingPrivacy ? <ActivityIndicator size="small" color="#0052ce" /> : null}
+            {isLoadingPrivacy ? <ActivityIndicator size="small" color={colors.primary} /> : null}
           </View>
 
           {[
@@ -337,14 +353,14 @@ export function ProfileScreen({
                 <Text className="text-xs text-muted-foreground mt-0.5">{item.desc}</Text>
               </View>
               {savingPrivacyKey === item.key ? (
-                <ActivityIndicator size="small" color="#0052ce" />
+                <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <Switch
                   value={item.value}
                   onValueChange={(v) => { void handleTogglePrivacy(item.key, v); }}
                   disabled={isLoadingPrivacy || savingPrivacyKey !== null}
-                  trackColor={{ false: "#e5e7eb", true: "#93c5fd" }}
-                  thumbColor={item.value ? "#0052ce" : "#f3f4f6"}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor={colors.primaryForeground}
                 />
               )}
             </View>
@@ -370,7 +386,7 @@ export function ProfileScreen({
             setShowSettingsModal(false);
           }}
         >
-          <View className="flex-1 bg-black/40 justify-end">
+          <View className="flex-1 bg-overlay justify-end">
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
               <View className="bg-surface rounded-t-3xl px-4 pt-3 pb-6">
                 <View className="items-center mb-3">
@@ -382,7 +398,7 @@ export function ProfileScreen({
                     Cài đặt tài khoản
                   </Text>
                   <TouchableOpacity onPress={() => setShowSettingsModal(false)}>
-                    <Feather name="x" size={20} color="#6b7280" />
+                    <Icon name="close" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
                 </View>
 
@@ -416,8 +432,8 @@ export function ProfileScreen({
                 {/* Xoá tài khoản: backend chưa hỗ trợ → tạm ẩn để tránh lỗi 404. */}
 
                 <Pressable className="mt-4" onPress={onLogout}>
-                  <View className="h-11 rounded-xl border border-red-200 bg-red-50 flex-row items-center justify-center">
-                    <Feather name="log-out" size={14} color="#dc2626" />
+                  <View className="h-11 rounded-xl border border-danger/30 bg-danger-soft flex-row items-center justify-center">
+                    <Icon name="logout" size={14} color={colors.danger} />
                     <Text className="text-danger font-semibold text-sm ml-2">
                       Đăng xuất
                     </Text>

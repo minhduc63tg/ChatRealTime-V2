@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 import type { PendingRequest } from "../types";
@@ -19,6 +20,7 @@ export function PendingRequestRow({
   onAccept,
   onReject,
 }: PendingRequestRowProps) {
+  const { colors } = useAppTheme();
   return (
     <View className="flex-row items-center px-4 py-3 bg-surface border-b border-border">
       <TouchableOpacity
@@ -41,7 +43,7 @@ export function PendingRequestRow({
           activeOpacity={0.8}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
             <Text className="text-xs text-white font-bold">Chấp nhận</Text>
           )}

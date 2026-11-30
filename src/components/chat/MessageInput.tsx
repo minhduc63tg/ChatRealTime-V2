@@ -1,7 +1,10 @@
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Text, TextInput } from "../common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Pressable, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useAppTheme } from "../../theme";
+import { TextInput } from "../common/Text";
+import { Icon } from "../common/Icon";
+import { IconButton } from "../common/IconButton";
 
 interface MessageInputProps {
   value: string;
@@ -14,6 +17,7 @@ interface MessageInputProps {
   disableAttachments?: boolean;
 }
 
+/** Thanh soạn tin: nút ảnh/tệp, ô nhập dạng viên thuốc (tự giãn tới ~5 dòng), nút gửi tròn gradient. */
 export function MessageInput({
   value,
   onChangeText,
@@ -24,41 +28,59 @@ export function MessageInput({
   disabled = false,
   disableAttachments = false,
 }: MessageInputProps) {
+  const { colors } = useAppTheme();
+  const attachDisabled = disabled || disableAttachments;
+  const canSend = !disabled && value.trim().length > 0;
+
   return (
-    <View className="flex-row items-center px-4 py-3 bg-surface border-t border-border">
-      <TouchableOpacity
-        className="w-10 h-10 rounded-xl border border-border bg-surface-secondary items-center justify-center mr-2"
+    <View className="flex-row items-end px-2 py-2 bg-surface border-t border-border">
+      <IconButton
+        icon="images"
         onPress={onPickImage}
-        disabled={disabled || disableAttachments || !onPickImage}
-        activeOpacity={0.8}
-      >
-        <Feather name="image" size={16} color="#4b5563" />
-      </TouchableOpacity>
-      <TouchableOpacity
-        className="w-10 h-10 rounded-xl border border-border bg-surface-secondary items-center justify-center mr-2"
-        onPress={onPickFile}
-        disabled={disabled || disableAttachments || !onPickFile}
-        activeOpacity={0.8}
-      >
-        <Feather name="paperclip" size={16} color="#4b5563" />
-      </TouchableOpacity>
-      <TextInput
-        className="flex-1 h-11 rounded-xl border border-border bg-surface-secondary px-4 text-sm text-foreground"
-        placeholder={placeholder}
-        placeholderTextColor="#7e8592"
-        value={value}
-        onChangeText={onChangeText}
-        multiline
-        editable={!disabled}
+        disabled={attachDisabled || !onPickImage}
+        accessibilityLabel="Gửi ảnh hoặc video"
+        color={colors.primary}
+        size={40}
       />
-      <TouchableOpacity
-        className={`ml-3 rounded-xl px-5 py-2.5 items-center justify-center ${disabled ? "bg-primary/40" : "bg-primary"}`}
+      <IconButton
+        icon="attach"
+        onPress={onPickFile}
+        disabled={attachDisabled || !onPickFile}
+        accessibilityLabel="Gửi tệp"
+        color={colors.primary}
+        size={40}
+      />
+      <View className="flex-1 bg-surface-secondary rounded-3xl px-4 mx-1 justify-center" style={{ minHeight: 42 }}>
+        <TextInput
+          className="text-[15px] text-foreground"
+          style={{ maxHeight: 120, paddingVertical: 9 }}
+          placeholder={placeholder}
+          placeholderTextColor={colors.mutedForeground}
+          selectionColor={colors.primary}
+          value={value}
+          onChangeText={onChangeText}
+          multiline
+          editable={!disabled}
+          accessibilityLabel="Nội dung tin nhắn"
+        />
+      </View>
+      <Pressable
         onPress={onSend}
-        disabled={disabled}
-        activeOpacity={0.7}
+        disabled={!canSend}
+        accessibilityRole="button"
+        accessibilityLabel="Gửi tin nhắn"
+        accessibilityState={{ disabled: !canSend }}
+        style={({ pressed }) => ({ opacity: !canSend ? 0.45 : pressed ? 0.8 : 1, marginLeft: 2 })}
       >
-        <Text className="text-white font-bold text-sm">Gửi</Text>
-      </TouchableOpacity>
+        <LinearGradient
+          colors={[colors.accentFrom, colors.accentTo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" }}
+        >
+          <Icon name="send" size={19} color={colors.primaryForeground} style={{ marginLeft: 2 }} />
+        </LinearGradient>
+      </Pressable>
     </View>
   );
 }

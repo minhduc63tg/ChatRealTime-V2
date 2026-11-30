@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
+import { SegmentedControl } from "../../../components/common/SegmentedControl";
 import type { FriendTab } from "../types";
-import { TabButton } from "./TabButton";
 
 interface FriendsTabsProps {
   activeTab: FriendTab;
@@ -10,37 +10,18 @@ interface FriendsTabsProps {
   onChangeTab: (tab: FriendTab) => void;
 }
 
-export function FriendsTabs({
-  activeTab,
-  friendCount,
-  pendingCount,
-  onChangeTab,
-}: FriendsTabsProps) {
+/** Tab Bạn bè / Lời mời / Tìm bạn; badge đỏ cho số lời mời đang chờ. */
+export function FriendsTabs({ activeTab, friendCount, pendingCount, onChangeTab }: FriendsTabsProps) {
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        backgroundColor: "#fff",
-        borderBottomWidth: 1,
-        borderBottomColor: "#e5e7eb",
-      }}
-    >
-      <TabButton
-        label="Bạn bè"
-        count={friendCount}
-        active={activeTab === "friends"}
-        onPress={() => onChangeTab("friends")}
-      />
-      <TabButton
-        label="Lời mời"
-        count={pendingCount}
-        active={activeTab === "pending"}
-        onPress={() => onChangeTab("pending")}
-      />
-      <TabButton
-        label="Tìm bạn"
-        active={activeTab === "search"}
-        onPress={() => onChangeTab("search")}
+    <View className="bg-surface px-4 pt-1 pb-3 border-b border-border">
+      <SegmentedControl<FriendTab>
+        options={[
+          { value: "friends", label: friendCount ? `Bạn bè · ${friendCount}` : "Bạn bè", icon: "friends" },
+          { value: "pending", label: "Lời mời", icon: "userAdd", badge: pendingCount },
+          { value: "search", label: "Tìm bạn", icon: "search" },
+        ]}
+        value={activeTab}
+        onChange={onChangeTab}
       />
     </View>
   );

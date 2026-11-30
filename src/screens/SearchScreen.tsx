@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAppTheme } from "../theme";
 import { Alert, FlatList, TouchableOpacity, View, ActivityIndicator } from "react-native";
 import { Text } from "../components/common/Text";
 import { TopBar } from "../components/common/TopBar";
+import { IconButton } from "../components/common/IconButton";
 import { EmptyState } from "../components/common/EmptyState";
 import { SearchBar } from "../components/search/SearchBar";
 import { UserResultItem } from "../components/search/UserResultItem";
@@ -26,6 +28,7 @@ export function SearchScreen({
   initialQuery,
   onQueryConsumed,
 }: SearchScreenProps) {
+  const { colors } = useAppTheme();
   const [keyword, setKeyword] = useState("");
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -204,15 +207,11 @@ export function SearchScreen({
     <View className="flex-1 bg-background">
       <TopBar
         title="Khám phá"
+        variant="large"
+        borderless
         rightAction={
           onOpenAIChat ? (
-            <TouchableOpacity
-              className="px-3 py-1.5 rounded-full bg-primary"
-              activeOpacity={0.8}
-              onPress={onOpenAIChat}
-            >
-              <Text className="text-white text-xs font-semibold">AI</Text>
-            </TouchableOpacity>
+            <IconButton icon="sparkles" variant="soft" onPress={onOpenAIChat} accessibilityLabel="Trợ lý AI" iconSize={20} />
           ) : undefined
         }
       />
@@ -225,10 +224,10 @@ export function SearchScreen({
       {showTrending ? (
         isTrendingLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#0052ce" />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : trendingPosts.length === 0 ? (
-          <EmptyState icon="🧭" title="Chưa có bài viết nào" subtitle="Hãy quay lại sau" />
+          <EmptyState icon="explore" title="Chưa có bài viết nào" subtitle="Hãy quay lại sau" />
         ) : (
           <FlatList
             data={trendingPosts}
@@ -292,7 +291,7 @@ export function SearchScreen({
           }
           ListEmptyComponent={
             keyword.length >= 2 && !isLoading ? (
-              <EmptyState icon="🔍" title="Không tìm thấy kết quả" />
+              <EmptyState icon="search" title="Không tìm thấy kết quả" />
             ) : null
           }
         />

@@ -30,6 +30,7 @@ const ICONS = {
   moreVertical: ["ellipsis-vertical", "ellipsis-vertical"],
   check: ["checkmark", "checkmark"],
   checkCircle: ["checkmark-circle-outline", "checkmark-circle"],
+  checkAll: ["checkmark-done", "checkmark-done"],
   edit: ["create-outline", "create"],
   trash: ["trash-outline", "trash"],
   refresh: ["refresh", "refresh"],

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useAppTheme } from "../../theme";
 import {
   View,
   Modal,
@@ -16,7 +17,6 @@ import { Text, TextInput } from "../common/Text";
 import * as ImagePicker from "expo-image-picker";
 import { Avatar } from "../common/Avatar";
 import { api } from "../../lib/api";
-import { colors } from "../../utils/theme";
 import { UPLOAD_LIMIT_MB, megabytes } from "../../lib/upload-limits";
 
 interface PostComposerProps {
@@ -44,6 +44,7 @@ export function PostComposer({
   mode = "create",
   initialValue,
 }: PostComposerProps) {
+  const { colors } = useAppTheme();
   const [content, setContent] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
@@ -150,7 +151,7 @@ export function PostComposer({
         keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
       >
         <Pressable
-          className="flex-1 bg-black/50 justify-end"
+          className="flex-1 bg-overlay justify-end"
           onPress={Keyboard.dismiss}
         >
           <TouchableWithoutFeedback
@@ -220,7 +221,7 @@ export function PostComposer({
                 <TextInput
                   className="min-h-30 max-h-55 text-sm text-foreground text-start"
                   placeholder="Bạn đang nghĩ gì?"
-                  placeholderTextColor="#7e8592"
+                  placeholderTextColor={colors.mutedForeground}
                   multiline
                   value={content}
                   onChangeText={setContent}
@@ -242,7 +243,7 @@ export function PostComposer({
                 <TextInput
                   className="h-11 text-sm text-foreground"
                   placeholder="Dán link ảnh/video (tùy chọn)"
-                  placeholderTextColor="#7e8592"
+                  placeholderTextColor={colors.mutedForeground}
                   value={mediaUrl}
                   onChangeText={setMediaUrl}
                   autoCapitalize="none"

@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { ActivityIndicator, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 
@@ -15,10 +16,11 @@ export function FriendsListPlaceholder({
   title,
   subtitle,
 }: FriendsListPlaceholderProps) {
+  const { colors } = useAppTheme();
   if (loading) {
     return (
       <View style={{ alignItems: "center", paddingTop: 60 }}>
-        <ActivityIndicator size="large" color="#0052ce" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -26,10 +28,10 @@ export function FriendsListPlaceholder({
   return (
     <View style={{ alignItems: "center", paddingTop: 60, paddingHorizontal: 32 }}>
       <Text style={{ fontSize: 48, marginBottom: 12 }}>{icon}</Text>
-      <Text style={{ fontSize: 16, fontWeight: "700", color: "#374151", marginBottom: 6 }}>
+      <Text style={{ fontSize: 16, fontWeight: "700", color: colors.foreground, marginBottom: 6 }}>
         {title}
       </Text>
-      <Text style={{ fontSize: 13, color: "#6b7280", textAlign: "center" }}>{subtitle}</Text>
+      <Text style={{ fontSize: 13, color: colors.mutedForeground, textAlign: "center" }}>{subtitle}</Text>
     </View>
   );
 }

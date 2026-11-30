@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { useAppTheme } from "../../theme";
 import {
   Alert,
   Image,
@@ -7,7 +8,9 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Text } from "../common/Text";
+import { Icon } from "../common/Icon";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { Message } from "../../types";
 import { formatTime } from "../../utils";
@@ -31,6 +34,30 @@ const STICKER_ICON_GLYPHS: Record<string, string> = {
   "icon:file": "📎",
 };
 
+/** Khung bong bóng tin nhắn. */
+function BubbleFrame({ isMe, isSticker, children }: { isMe: boolean; isSticker: boolean; children: React.ReactNode }) {
+  const { colors } = useAppTheme();
+  if (isSticker) return <View className="px-1 py-1">{children}</View>;
+  const shape = { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9 };
+  if (isMe) {
+    return (
+      <LinearGradient
+        colors={[colors.accentFrom, colors.accentTo]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ ...shape, borderBottomRightRadius: 6 }}
+      >
+        {children}
+      </LinearGradient>
+    );
+  }
+  return (
+    <View className="bg-surface-secondary" style={{ ...shape, borderBottomLeftRadius: 6 }}>
+      {children}
+    </View>
+  );
+}
+
 function stickerGlyph(token: string): string {
   const raw = String(token || "").trim();
   if (raw.startsWith("emoji:")) return raw.slice(6) || "🙂";
@@ -47,6 +74,7 @@ export function MessageBubble({
   isGroup,
   showSeen,
 }: MessageBubbleProps) {
+  const { colors } = useAppTheme();
   const { width: screenWidth } = useWindowDimensions();
   const isSystem = message.type === "system" || Number(message.senderId) === 0;
   const isMe = message.senderId === currentUserId;
@@ -130,35 +158,25 @@ export function MessageBubble({
         delayLongPress={280}
         style={{ maxWidth: "76%", minWidth: 72 }}
       >
-        <View
-          className={
-            isSticker
-              ? "px-1 py-1"
-              : `rounded-2xl px-4 py-3 ${
-                  isMe
-                    ? "bg-primary rounded-br-sm"
-                    : "bg-surface border border-border rounded-bl-sm"
-                }`
-          }
-        >
+        <BubbleFrame isMe={isMe} isSticker={isSticker}>
           {message.replyTo && (
             <View
               style={{
                 borderLeftWidth: 2,
-                borderLeftColor: isMe ? "rgba(255,255,255,0.5)" : "#4f46e5",
+                borderLeftColor: isMe ? "rgba(255,255,255,0.5)" : colors.primary,
                 paddingLeft: 6,
                 marginBottom: 6,
                 opacity: 0.85,
               }}
             >
               <Text
-                style={{ fontSize: 11, fontWeight: "600", color: isMe ? "rgba(255,255,255,0.9)" : "#4f46e5" }}
+                style={{ fontSize: 11, fontWeight: "600", color: isMe ? "rgba(255,255,255,0.9)" : colors.primary }}
                 numberOfLines={1}
               >
                 {message.replyTo.senderName}
               </Text>
               <Text
-                style={{ fontSize: 11, color: isMe ? "rgba(255,255,255,0.75)" : "#6b7280" }}
+                style={{ fontSize: 11, color: isMe ? "rgba(255,255,255,0.75)" : colors.mutedForeground }}
                 numberOfLines={1}
               >
                 {message.replyTo.type === "image" ? "🖼 Ảnh"
@@ -169,7 +187,7 @@ export function MessageBubble({
             </View>
           )}
 
-          {!isMe && (
+          {!isMe && isGroup && (
             <Text className="text-primary text-xs font-semibold mb-0.5">
               {message.senderName}
             </Text>
@@ -278,27 +296,32 @@ export function MessageBubble({
                     ? "text-white"
                     : "text-foreground"
               }`}
-              style={{ flexShrink: 1, lineHeight: 20 }}
+              style={{ flexShrink: 1, lineHeight: 21, fontSize: 15 }}
             >
               {textValue}
             </Text>
           ) : null}
 
           {translatedText ? (
-            <View style={{ marginTop: 4, borderTopWidth: 1, borderTopColor: isMe ? "rgba(255,255,255,0.2)" : "#e5e7eb", paddingTop: 4 }}>
-              <Text style={{ fontSize: 11, color: isMe ? "rgba(255,255,255,0.8)" : "#6b7280", fontStyle: "italic" }}>
-                🌐 {translatedText}
-              </Text>
+            <View style={{ marginTop: 4, borderTopWidth: 1, borderTopColor: isMe ? "rgba(255,255,255,0.2)" : colors.border, paddingTop: 4 }}>
+              <View className="flex-row items-start">
+                <Icon name="globe" size={12} color={isMe ? "rgba(255,255,255,0.8)" : colors.mutedForeground} style={{ marginRight: 4, marginTop: 2 }} />
+                <Text style={{ flex: 1, fontSize: 12, color: isMe ? "rgba(255,255,255,0.85)" : colors.mutedForeground, fontStyle: "italic" }}>
+                  {translatedText}
+                </Text>
+              </View>
             </View>
           ) : null}
 
-          <Text
-            className={`text-[10px] mt-1 ${isMe && !isSticker ? "text-white/70" : "text-muted-foreground"} self-end`}
-          >
-            {message.isPinned ? "📌 Đã ghim • " : ""}
-            {formatTime(message.createdAt)}
-          </Text>
-        </View>
+          <View className="flex-row items-center self-end mt-1">
+            {message.isPinned ? (
+              <Icon name="pin" active size={10} color={isMe && !isSticker ? "rgba(255,255,255,0.75)" : colors.mutedForeground} style={{ marginRight: 3 }} />
+            ) : null}
+            <Text className={`text-[10px] ${isMe && !isSticker ? "text-white/75" : "text-muted-foreground"}`}>
+              {formatTime(message.createdAt)}
+            </Text>
+          </View>
+        </BubbleFrame>
 
         {isMe && showSeen && seenReaders.length > 0 ? (
           <Text className="text-[10px] text-muted-foreground self-end mt-0.5 mr-1">
@@ -320,7 +343,7 @@ export function MessageBubble({
               return (
                 <View 
                   key={`${reaction.type}-${index}`}
-                  className="bg-surface border border-border rounded-full px-1.5 py-0.5 flex-row items-center ml-1"
+                  className="bg-surface-elevated border border-border rounded-full px-1.5 py-0.5 flex-row items-center ml-1"
                 >
                   <Text style={{ fontSize: 10 }}>{emoji}</Text>
                   {reaction.count > 1 && (

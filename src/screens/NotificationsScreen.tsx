@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAppTheme } from "../theme";
 import { Alert, TouchableOpacity, View, FlatList, RefreshControl } from "react-native";
 import { Text } from "../components/common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/common/Icon";
 import { TopBar } from "../components/common/TopBar";
+import { IconButton } from "../components/common/IconButton";
 import { EmptyState } from "../components/common/EmptyState";
 import { NotificationItem } from "../components/notifications/NotificationItem";
 import { api, authStore, getSocket } from "../lib";
@@ -13,6 +15,7 @@ interface NotificationsScreenProps {
 }
 
 export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
+  const { colors } = useAppTheme();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,6 +91,15 @@ export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
     ]);
   }, []);
 
+  const handleReadAll = useCallback(async () => {
+    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true, is_read: true })));
+    try {
+      await api.readAllNotifications();
+    } catch {
+      void load();
+    }
+  }, [load]);
+
   const handlePressNotification = async (item: Notification) => {
     const isRead = Boolean(item.isRead ?? item.is_read);
     if (!isRead) {
@@ -118,33 +130,33 @@ export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
 
   return (
     <View className="flex-1 bg-background">
-      <TopBar title="Thông báo" />
+      <TopBar
+        title="Thông báo"
+        variant="large"
+        rightAction={
+          notifications.some((item) => !(item.isRead ?? item.is_read)) ? (
+            <IconButton icon="checkAll" variant="soft" onPress={() => void handleReadAll()} accessibilityLabel="Đánh dấu tất cả đã đọc" iconSize={20} />
+          ) : undefined
+        }
+      />
       <FlatList
         data={notifications}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 100 }}
         renderItem={({ item }) => (
-          <TouchableOpacity
-            onPress={() => { void handlePressNotification(item); }}
-            onLongPress={() => handleDeleteNotification(item)}
-            activeOpacity={0.85}
-          >
-            <View className="flex-row items-center pr-2">
-              <View className="flex-1">
-                <NotificationItem
-                  notification={item}
-                  onPress={() => { void handlePressNotification(item); }}
-                />
-              </View>
-              <TouchableOpacity
-                className="w-10 h-10 items-center justify-center ml-1 rounded-full"
-                onPress={() => handleDeleteNotification(item)}
-                activeOpacity={0.7}
-              >
-                <Feather name="x" size={16} color="#6b7280" />
-              </TouchableOpacity>
+          <View className="flex-row items-center">
+            <View className="flex-1">
+              <NotificationItem notification={item} onPress={() => { void handlePressNotification(item); }} />
             </View>
-          </TouchableOpacity>
+            <IconButton
+              icon="close"
+              size={36}
+              iconSize={18}
+              color={colors.mutedForeground}
+              onPress={() => handleDeleteNotification(item)}
+              accessibilityLabel={`Xóa thông báo ${item.title}`}
+            />
+          </View>
         )}
         refreshControl={
           <RefreshControl
@@ -153,13 +165,13 @@ export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
               setRefreshing(true);
               load();
             }}
-            tintColor="#0052ce"
+            tintColor={colors.primary}
           />
         }
         ListEmptyComponent={
           !isLoading ? (
             <EmptyState
-              icon="🔔"
+              icon="bell"
               title="Không có thông báo nào"
               subtitle="Bạn sẽ nhận thông báo khi có hoạt động mới"
             />

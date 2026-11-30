@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 import type { SearchUser } from "../types";
@@ -19,6 +20,7 @@ export function SearchUserRow({
   onOpenUserProfile,
   onSendRequest,
 }: SearchUserRowProps) {
+  const { colors } = useAppTheme();
   return (
     <View
       style={{
@@ -26,9 +28,9 @@ export function SearchUserRow({
         alignItems: "center",
         paddingHorizontal: 16,
         paddingVertical: 12,
-        backgroundColor: "#fff",
+        backgroundColor: colors.surface,
         borderBottomWidth: 1,
-        borderBottomColor: "#f3f4f6",
+        borderBottomColor: colors.surfaceSecondary,
       }}
     >
       <TouchableOpacity
@@ -38,9 +40,9 @@ export function SearchUserRow({
       >
         <SmallAvatar name={item.fullName} avatarUrl={item.avatarUrl} />
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: "600", color: "#111827" }}>{item.fullName}</Text>
+          <Text style={{ fontSize: 15, fontWeight: "600", color: colors.foreground }}>{item.fullName}</Text>
           {item.username ? (
-            <Text style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}>{item.username}</Text>
+            <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 2 }}>{item.username}</Text>
           ) : null}
         </View>
       </TouchableOpacity>
@@ -51,10 +53,10 @@ export function SearchUserRow({
             paddingHorizontal: 12,
             paddingVertical: 7,
             borderRadius: 8,
-            backgroundColor: "#dcfce7",
+            backgroundColor: colors.successSoft,
           }}
         >
-          <Text style={{ fontSize: 12, color: "#16a34a", fontWeight: "600" }}>Bạn bè</Text>
+          <Text style={{ fontSize: 12, color: colors.success, fontWeight: "600" }}>Bạn bè</Text>
         </View>
       ) : (
         <TouchableOpacity
@@ -64,13 +66,13 @@ export function SearchUserRow({
             paddingHorizontal: 12,
             paddingVertical: 7,
             borderRadius: 8,
-            backgroundColor: "#0052ce",
+            backgroundColor: colors.primary,
           }}
         >
           {isLoading ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
-            <Text style={{ fontSize: 12, color: "#fff", fontWeight: "700" }}>+ Kết bạn</Text>
+            <Text style={{ fontSize: 12, color: colors.primaryForeground, fontWeight: "700" }}>+ Kết bạn</Text>
           )}
         </TouchableOpacity>
       )}

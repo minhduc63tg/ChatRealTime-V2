@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Modal,
+  Pressable,
   RefreshControl,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { Text, TextInput } from "../components/common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/common/Icon";
 import { TopBar } from "../components/common/TopBar";
 import { Card } from "../components/common/Card";
+import { IconButton } from "../components/common/IconButton";
+import { BottomSheet } from "../components/common/BottomSheet";
+import { Button } from "../components/common/Button";
+import { SkeletonPost } from "../components/common/Skeleton";
 import { EmptyState } from "../components/common/EmptyState";
 import { Avatar } from "../components/common/Avatar";
 import { PostCard } from "../components/feed/PostCard";
@@ -25,6 +29,8 @@ interface FeedScreenProps {
   onLogout: () => void;
   onOpenAIChat?: () => void;
   onOpenNotifications?: () => void;
+  /** Số thông báo chưa đọc (badge trên nút chuông). */
+  notificationCount?: number;
   focusPostId?: string | null;
   openCommentsPostId?: string | null;
   onRouteConsumed?: () => void;
@@ -41,11 +47,13 @@ export function FeedScreen({
   onLogout,
   onOpenAIChat,
   onOpenNotifications,
+  notificationCount = 0,
   focusPostId,
   openCommentsPostId,
   onRouteConsumed,
   onHashtagPress,
 }: FeedScreenProps) {
+  const { colors } = useAppTheme();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -408,30 +416,32 @@ export function FeedScreen({
     );
   }
 
+  const openComposer = () => {
+    setComposerMode("create");
+    setEditingPost(null);
+    setShowComposer(true);
+  };
+
   return (
     <View className="flex-1 bg-background">
       <TopBar
         title="ZChat"
+        variant="large"
         rightAction={
-          <View className="flex-row items-center gap-2">
-            {onOpenNotifications && (
-              <TouchableOpacity
-                className="w-10 h-10 rounded-full bg-surface-secondary border border-border items-center justify-center"
+          <View className="flex-row items-center" style={{ gap: 6 }}>
+            {onOpenAIChat ? (
+              <IconButton icon="sparkles" variant="soft" onPress={onOpenAIChat} accessibilityLabel="Trợ lý AI" iconSize={20} />
+            ) : null}
+            {onOpenNotifications ? (
+              <IconButton
+                icon="bell"
+                variant="surface"
                 onPress={onOpenNotifications}
-                activeOpacity={0.8}
-              >
-                <Feather name="bell" size={16} color="#0052ce" />
-              </TouchableOpacity>
-            )}
-            {onOpenAIChat && (
-              <TouchableOpacity
-                className="w-10 h-10 rounded-full bg-surface-secondary border border-border items-center justify-center"
-                onPress={onOpenAIChat}
-                activeOpacity={0.8}
-              >
-                <Feather name="cpu" size={16} color="#0052ce" />
-              </TouchableOpacity>
-            )}
+                accessibilityLabel={notificationCount ? `Thông báo, ${notificationCount} chưa đọc` : "Thông báo"}
+                badge={notificationCount}
+                iconSize={20}
+              />
+            ) : null}
           </View>
         }
       />
@@ -453,62 +463,52 @@ export function FeedScreen({
             onHashtagPress={onHashtagPress}
           />
         )}
-        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor="#0052ce"
-          />
+        contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 100 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} colors={[colors.primary]} />}
+        ListHeaderComponent={
+          <>
+            {/* Ô tạo bài viết */}
+            <Card className="mb-3" size="none">
+              <View className="flex-row items-center p-3">
+                <Avatar name={user.fullName} avatarUrl={user.avatarUrl} size="md" />
+                <Pressable onPress={openComposer} accessibilityRole="button" accessibilityLabel="Tạo bài viết" style={{ flex: 1 }}>
+                  <View className="ml-3 bg-surface-secondary rounded-full px-4 justify-center" style={{ height: 44 }}>
+                    <Text className="text-muted-foreground text-[15px]">Bạn đang nghĩ gì?</Text>
+                  </View>
+                </Pressable>
+                <IconButton icon="images" variant="ghost" onPress={openComposer} accessibilityLabel="Đăng ảnh" color={colors.success} style={{ marginLeft: 4 }} />
+              </View>
+            </Card>
+
+            {error ? (
+              <View className="flex-row items-center bg-danger-soft rounded-2xl px-4 py-3 mb-3">
+                <Icon name="alert" size={18} color={colors.danger} style={{ marginRight: 8 }} />
+                <Text className="text-danger text-sm font-medium flex-1">{error}</Text>
+              </View>
+            ) : null}
+
+            {isLoading && visiblePosts.length === 0 ? (
+              <>
+                <SkeletonPost />
+                <SkeletonPost />
+              </>
+            ) : null}
+          </>
         }
         ListFooterComponent={
           visiblePosts.length > 0 ? (
-            <View className="items-center py-3">
-              <Text className="text-[11px] text-muted-foreground">
-                Kéo xuống để làm mới bảng tin
-              </Text>
+            <View className="items-center py-4">
+              <Text className="text-xs text-muted-foreground">Bạn đã xem hết bài viết mới</Text>
             </View>
           ) : null
-        }
-        ListHeaderComponent={
-          <>
-            <TouchableOpacity
-              className="mb-3"
-              onPress={() => {
-                setComposerMode("create");
-                setEditingPost(null);
-                setShowComposer(true);
-              }}
-            >
-              <Card>
-                <View className="flex-row items-center">
-                  <Avatar
-                    name={user.fullName}
-                    avatarUrl={user.avatarUrl}
-                    size="md"
-                  />
-                  <View className="flex-1 ml-4">
-                    <Text className="text-muted-foreground text-sm bg-surface-secondary rounded-full px-4 py-2.5">
-                      Bạn đang nghĩ gì?
-                    </Text>
-                  </View>
-                </View>
-              </Card>
-            </TouchableOpacity>
-
-            {error ? (
-              <View className="bg-red-50 border border-[#fecaca] rounded-xl px-4 py-3 mb-3">
-                <Text className="text-danger text-sm font-medium">{error}</Text>
-              </View>
-            ) : null}
-          </>
         }
         ListEmptyComponent={
           !isLoading ? (
             <EmptyState
-              icon="📝"
+              icon="document"
               title="Chưa có bài viết nào"
-              subtitle="Hãy là người đầu tiên đăng bài!"
+              subtitle="Hãy là người đầu tiên chia sẻ điều gì đó!"
+              action={{ label: "Tạo bài viết", onPress: openComposer }}
             />
           ) : null
         }
@@ -535,80 +535,48 @@ export function FeedScreen({
         onPost={handlePost}
       />
 
-      <Modal
-        visible={Boolean(sharePost)}
-        transparent
-        animationType="slide"
-        onRequestClose={closeShareModal}
-      >
-        <View className="flex-1 bg-black/40 justify-end">
-          <View className="bg-surface rounded-t-3xl p-4 pb-6 max-h-[85%]">
-            <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-base font-bold text-foreground">Chia sẻ bài viết</Text>
-              <TouchableOpacity onPress={closeShareModal}>
-                <Feather name="x" size={20} color="#6b7280" />
-              </TouchableOpacity>
-            </View>
-
+      {/* Chia sẻ bài viết */}
+      <BottomSheet visible={Boolean(sharePost)} onClose={closeShareModal} title="Chia sẻ bài viết">
+        <View className="px-5 pb-2">
+          <View className="bg-surface-secondary rounded-2xl px-4 justify-center mb-3" style={{ height: 48 }}>
             <TextInput
-              className="h-11 rounded-xl border border-border bg-surface-secondary px-4 text-sm text-foreground"
+              className="text-[15px] text-foreground"
               value={shareNote}
               onChangeText={setShareNote}
               placeholder="Thêm lời nhắn (tùy chọn)"
-              placeholderTextColor="#7e8592"
+              placeholderTextColor={colors.mutedForeground}
+              selectionColor={colors.primary}
             />
-
-            <TouchableOpacity
-              className={`mt-3 rounded-xl py-3 items-center ${isSharing ? "bg-primary/60" : "bg-primary"}`}
-              disabled={isSharing}
-              onPress={() => {
-                void shareToProfile();
-              }}
-            >
-              <Text className="text-white font-semibold text-sm">
-                Chia sẻ lên trang cá nhân
-              </Text>
-            </TouchableOpacity>
-
-            <Text className="text-sm text-foreground font-semibold mt-4 mb-2">
-              Chia sẻ cho bạn bè
-            </Text>
-
-            {isLoadingShareFriends ? (
-              <View className="py-5 items-center">
-                <ActivityIndicator color="#0052ce" />
-              </View>
-            ) : (
-              <FlatList
-                data={shareFriends}
-                keyExtractor={(item) => String(item.id)}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    className="px-3 py-3 rounded-xl border border-border bg-surface-secondary mb-2 flex-row items-center justify-between"
-                    disabled={isSharing}
-                    onPress={() => {
-                      void shareToFriend(item.id);
-                    }}
-                  >
-                    <Text className="text-sm text-foreground font-medium">
-                      {item.name}
-                    </Text>
-                    <Feather name="send" size={14} color="#0052ce" />
-                  </TouchableOpacity>
-                )}
-                ListEmptyComponent={
-                  <EmptyState
-                    icon="👥"
-                    title="Chưa có bạn bè để chia sẻ"
-                    subtitle="Kết bạn trước khi gửi bài viết qua tin nhắn."
-                  />
-                }
-                style={{ maxHeight: 220 }}
-              />
-            )}
           </View>
+          <Button title="Chia sẻ lên trang cá nhân" leftIcon="share" onPress={() => void shareToProfile()} loading={isSharing} />
+
+          <Text className="text-sm text-foreground font-bold mt-5 mb-2">Gửi cho bạn bè</Text>
+          {isLoadingShareFriends ? (
+            <View className="py-6 items-center">
+              <ActivityIndicator color={colors.primary} />
+            </View>
+          ) : shareFriends.length === 0 ? (
+            <EmptyState icon="friends" title="Chưa có bạn bè để chia sẻ" subtitle="Kết bạn trước khi gửi bài viết qua tin nhắn." />
+          ) : (
+            shareFriends.map((item) => (
+              <View key={String(item.id)} className="flex-row items-center py-2">
+                <Avatar name={item.name} size="sm" />
+                <Text className="flex-1 ml-3 text-[15px] text-foreground font-medium" numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Button
+                  title="Gửi"
+                  size="sm"
+                  variant="soft"
+                  fullWidth={false}
+                  disabled={isSharing}
+                  onPress={() => void shareToFriend(item.id)}
+                />
+              </View>
+            ))
+          )}
         </View>
-      </Modal>
+      </BottomSheet>
     </View>
   );
 }

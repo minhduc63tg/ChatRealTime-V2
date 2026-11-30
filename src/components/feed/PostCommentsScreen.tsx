@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAppTheme } from "../../theme";
 import {
   Alert,
   View,
@@ -11,7 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Text, TextInput } from "../common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../common/Icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TopBar } from "../common/TopBar";
 import { EmptyState } from "../common/EmptyState";
@@ -62,6 +63,7 @@ export function PostCommentsScreen({
   onBack,
   onCommentAdded,
 }: PostCommentsScreenProps) {
+  const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const inputBottomOffset = Math.max(insets.bottom, 4);
   const [comments, setComments] = useState<FeedComment[]>([]);
@@ -244,7 +246,7 @@ export function PostCommentsScreen({
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   activeOpacity={0.7}
                 >
-                  <Feather name="x" size={14} color="#6b7280" />
+                  <Icon name="close" size={14} color={colors.mutedForeground} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -255,7 +257,7 @@ export function PostCommentsScreen({
 
             <View className="flex-row items-center mt-2">
               <TouchableOpacity
-                className={`flex-row items-center rounded-full border px-2.5 py-1 mr-2 ${item.viewerReaction ? "border-primary bg-blue-50" : "border-border bg-surface-secondary"}`}
+                className={`flex-row items-center rounded-full border px-2.5 py-1 mr-2 ${item.viewerReaction ? "border-primary bg-primary-soft" : "border-border bg-surface-secondary"}`}
                 onPress={() => {
                   if (item.viewerReaction) {
                     void handleReactComment(item, item.viewerReaction);
@@ -306,7 +308,7 @@ export function PostCommentsScreen({
                 <ActivityIndicator
                   className="ml-2"
                   size="small"
-                  color="#0052ce"
+                  color={colors.primary}
                 />
               ) : null}
             </View>
@@ -318,7 +320,7 @@ export function PostCommentsScreen({
                   return (
                     <TouchableOpacity
                       key={`${item.id}-${reaction.type}`}
-                      className={`w-9 h-9 items-center justify-center rounded-full ${isActive ? "bg-blue-50 border border-primary" : ""}`}
+                      className={`w-9 h-9 items-center justify-center rounded-full ${isActive ? "bg-primary-soft border border-primary" : ""}`}
                       onPress={() => {
                         void handleReactComment(item, reaction.type);
                       }}
@@ -363,7 +365,7 @@ export function PostCommentsScreen({
                 setRefreshing(true);
                 loadComments();
               }}
-              tintColor="#0052ce"
+              tintColor={colors.primary}
             />
           }
           renderItem={({ item }) => {
@@ -414,7 +416,7 @@ export function PostCommentsScreen({
           ListEmptyComponent={
             !isLoading ? (
               <EmptyState
-                icon="💬"
+                icon="chat"
                 title="Chưa có bình luận nào"
                 subtitle="Hãy là người đầu tiên để lại bình luận"
               />
@@ -449,7 +451,7 @@ export function PostCommentsScreen({
                   ? `Trả lời ${replyTo.authorName}...`
                   : "Viết bình luận của bạn..."
               }
-              placeholderTextColor="#7e8592"
+              placeholderTextColor={colors.mutedForeground}
               multiline
               textAlignVertical="top"
               value={text}

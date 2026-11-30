@@ -232,6 +232,7 @@ function AppContent() {
             onLogout={handleLogout}
             onOpenAIChat={() => openAIChat("feed")}
             onOpenNotifications={() => handleTabChange("notifications")}
+            notificationCount={unread.notifications}
             focusPostId={feedFocusPostId}
             openCommentsPostId={feedOpenCommentsPostId}
             onRouteConsumed={handleFeedRouteConsumed}

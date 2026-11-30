@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { FlatList, Modal, TouchableOpacity, View } from "react-native";
 import { Text, TextInput } from "../../../components/common/Text";
 import { EmptyState } from "../../../components/common/EmptyState";
@@ -38,9 +39,10 @@ export function ComposeConversationModal({
   onToggleGroupMember,
   onCreateGroup,
 }: ComposeConversationModalProps) {
+  const { colors } = useAppTheme();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1 bg-black/45 justify-end">
+      <View className="flex-1 bg-overlay justify-end">
         <View className="bg-surface rounded-t-3xl max-h-[85%] pb-5">
           <View className="px-4 py-4 border-b border-border flex-row items-center justify-between">
             <Text className="text-foreground text-base font-bold">
@@ -55,7 +57,7 @@ export function ComposeConversationModal({
             <TextInput
               className="h-11 rounded-xl border border-border bg-surface-secondary px-4 text-sm text-foreground"
               placeholder="Tên nhóm"
-              placeholderTextColor="#7e8592"
+              placeholderTextColor={colors.mutedForeground}
               value={groupName}
               onChangeText={onChangeGroupName}
             />
@@ -93,7 +95,7 @@ export function ComposeConversationModal({
             ListEmptyComponent={
               <View className="py-8">
                 <EmptyState
-                  icon="👥"
+                  icon="friends"
                   title="Không có bạn bè phù hợp"
                   subtitle="Cần ít nhất 2 bạn bè để tạo nhóm 3 người"
                 />

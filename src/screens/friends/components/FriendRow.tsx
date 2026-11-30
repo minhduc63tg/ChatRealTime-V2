@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 import type { Friend } from "../types";
@@ -19,6 +20,7 @@ export function FriendRow({
   onMessageFriend,
   onRemoveFriend,
 }: FriendRowProps) {
+  const { colors } = useAppTheme();
   return (
     <View className="flex-row items-center px-4 py-3 bg-surface border-b border-border">
       <TouchableOpacity
@@ -49,7 +51,7 @@ export function FriendRow({
         activeOpacity={0.8}
       >
         {isLoading ? (
-          <ActivityIndicator size="small" color="#6b7280" />
+          <ActivityIndicator size="small" color={colors.mutedForeground} />
         ) : (
           <Text className="text-xs text-foreground font-semibold">Hủy kết bạn</Text>
         )}

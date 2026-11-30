@@ -1,7 +1,9 @@
 import React from "react";
+import { useAppTheme } from "../../theme";
 import { Modal, TouchableOpacity, View } from "react-native";
 import { Text } from "../common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../common/Icon";
+import { BlurView } from "expo-blur";
 import { isCallSupported, requireWebRTC } from "../../lib/native-call";
 
 type RTCViewProps = React.ComponentProps<typeof import("react-native-webrtc").RTCView>;
@@ -75,6 +77,7 @@ export function CallScreen({
   onToggleSpeaker,
   onEnd,
 }: CallScreenProps) {
+  const { colors } = useAppTheme();
   const isVideo = callType === "video";
   const isGroup = mode === "group";
 
@@ -82,12 +85,18 @@ export function CallScreen({
     <Modal visible={visible} animationType="slide" onRequestClose={onEnd}>
       <View className="flex-1 bg-black">
         {/* Header */}
-        <View className="absolute top-0 left-0 right-0 z-10 pt-12 pb-3 px-4 bg-black/40">
-          <Text className="text-white text-base font-bold text-center" numberOfLines={1}>
+        {/* Header nền mờ (màn cuộc gọi luôn tối nên dùng màu cố định) */}
+        <BlurView
+          intensity={40}
+          tint="dark"
+          experimentalBlurMethod="dimezisBlurView"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 10, paddingTop: 48, paddingBottom: 14, paddingHorizontal: 16, backgroundColor: "rgba(0,0,0,0.25)" }}
+        >
+          <Text className="text-white text-lg font-bold text-center" numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
-          <Text className="text-zinc-300 text-xs text-center mt-0.5">{statusText}</Text>
-        </View>
+          <Text className="text-white/70 text-xs text-center mt-0.5">{statusText}</Text>
+        </BlurView>
 
         {/* Vùng video / avatar */}
         <View className="flex-1">
@@ -143,39 +152,49 @@ export function CallScreen({
         </View>
 
         {/* Thanh điều khiển */}
-        <View className="absolute bottom-0 left-0 right-0 pb-10 pt-4 px-6 bg-black/40">
+        <BlurView
+          intensity={50}
+          tint="dark"
+          experimentalBlurMethod="dimezisBlurView"
+          style={{ position: "absolute", bottom: 0, left: 0, right: 0, paddingBottom: 40, paddingTop: 18, paddingHorizontal: 16, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.3)" }}
+        >
           <View className="flex-row items-center justify-center">
             <ControlButton
-              icon={micMuted ? "mic-off" : "mic"}
+              icon={micMuted ? "micOff" : "mic"}
               active={!micMuted}
               danger={micMuted}
               onPress={onToggleMic}
+              label={micMuted ? "Bật micro" : "Tắt micro"}
             />
             {isVideo ? (
               <ControlButton
-                icon={cameraOff ? "video-off" : "video"}
+                icon={cameraOff ? "videoOff" : "video"}
                 active={!cameraOff}
                 danger={cameraOff}
                 onPress={onToggleCamera}
+                label={cameraOff ? "Bật camera" : "Tắt camera"}
               />
             ) : null}
             {isVideo ? (
-              <ControlButton icon="refresh-cw" active onPress={onSwitchCamera} />
+              <ControlButton icon="cameraSwitch" active onPress={onSwitchCamera} label="Đổi camera" />
             ) : null}
             <ControlButton
-              icon="volume-2"
+              icon="speaker"
               active={speakerOn}
               onPress={onToggleSpeaker}
+              label={speakerOn ? "Tắt loa ngoài" : "Bật loa ngoài"}
             />
             <TouchableOpacity
-              className="w-14 h-14 rounded-full bg-red-600 items-center justify-center mx-2"
+              className="w-16 h-16 rounded-full bg-red-600 items-center justify-center mx-2"
               onPress={onEnd}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Kết thúc cuộc gọi"
             >
-              <Feather name="phone-off" size={24} color="#ffffff" />
+              <Icon name="callEnd" active size={28} color="#ffffff" style={{ transform: [{ rotate: "135deg" }] }} />
             </TouchableOpacity>
           </View>
-        </View>
+        </BlurView>
       </View>
     </Modal>
   );
@@ -186,12 +205,15 @@ function ControlButton({
   active,
   danger,
   onPress,
+  label,
 }: {
-  icon: keyof typeof Feather.glyphMap;
+  icon: React.ComponentProps<typeof Icon>["name"];
   active?: boolean;
   danger?: boolean;
   onPress: () => void;
+  label: string;
 }) {
+  // Màn cuộc gọi luôn tối: nút "đang tắt" dùng nền trắng + icon đỏ cố định, không theo theme.
   const bg = danger ? "bg-white" : active ? "bg-white/25" : "bg-white/10";
   const color = danger ? "#dc2626" : "#ffffff";
   return (
@@ -199,8 +221,10 @@ function ControlButton({
       className={`w-14 h-14 rounded-full items-center justify-center mx-2 ${bg}`}
       onPress={onPress}
       activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel={label}
     >
-      <Feather name={icon} size={22} color={color} />
+      <Icon name={icon} size={22} color={color} />
     </TouchableOpacity>
   );
 }

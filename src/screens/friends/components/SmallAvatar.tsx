@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { Image, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 import { getInitials } from "../helpers";
@@ -10,6 +11,7 @@ interface SmallAvatarProps {
 }
 
 export function SmallAvatar({ name, avatarUrl, size = 48 }: SmallAvatarProps) {
+  const { colors } = useAppTheme();
   const hasAvatar = Boolean(String(avatarUrl || "").trim());
 
   return (
@@ -18,7 +20,7 @@ export function SmallAvatar({ name, avatarUrl, size = 48 }: SmallAvatarProps) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: "#0052ce",
+        backgroundColor: colors.primary,
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
@@ -31,7 +33,7 @@ export function SmallAvatar({ name, avatarUrl, size = 48 }: SmallAvatarProps) {
           resizeMode="cover"
         />
       ) : (
-        <Text style={{ color: "#fff", fontWeight: "700", fontSize: size * 0.34 }}>
+        <Text style={{ color: colors.primaryForeground, fontWeight: "700", fontSize: size * 0.34 }}>
           {getInitials(name) || "U"}
         </Text>
       )}

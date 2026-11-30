@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAppTheme } from "../../theme";
 import {
   ActivityIndicator,
   Alert,
@@ -11,7 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Text } from "../common/Text";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../common/Icon";
 import { api } from "../../lib/api";
 import type { Message } from "../../types";
 import { formatTime } from "../../utils";
@@ -31,6 +32,7 @@ export function MediaGalleryModal({
   conversationName,
   onClose,
 }: MediaGalleryModalProps) {
+  const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState<Tab>("photos");
   const [photosVideos, setPhotosVideos] = useState<Message[]>([]);
@@ -90,7 +92,7 @@ export function MediaGalleryModal({
         {/* Header */}
         <View className="flex-row items-center px-4 pt-12 pb-3 border-b border-border bg-surface">
           <TouchableOpacity onPress={onClose} className="mr-3" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Feather name="arrow-left" size={22} color="#111827" />
+            <Icon name="back" size={22} color={colors.foreground} />
           </TouchableOpacity>
           <View className="flex-1">
             <Text className="text-base font-bold text-foreground" numberOfLines={1}>
@@ -102,7 +104,7 @@ export function MediaGalleryModal({
               </Text>
             ) : null}
           </View>
-          {isLoading ? <ActivityIndicator size="small" color="#0052ce" /> : null}
+          {isLoading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
         </View>
 
         {/* Tab bar */}
@@ -147,7 +149,7 @@ export function MediaGalleryModal({
                     className="bg-surface-secondary items-center justify-center"
                     style={{ width: cellSize, height: cellSize }}
                   >
-                    <Feather name="video" size={28} color="#6b7280" />
+                    <Icon name="video" size={28} color={colors.mutedForeground} />
                     <Text className="text-[10px] text-muted-foreground mt-1">Video</Text>
                   </View>
                 ) : (
@@ -180,7 +182,7 @@ export function MediaGalleryModal({
                 activeOpacity={0.8}
               >
                 <View className="w-10 h-10 rounded-lg bg-surface-secondary items-center justify-center mr-3">
-                  <Feather name="file" size={20} color="#6b7280" />
+                  <Icon name="document" size={20} color={colors.mutedForeground} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-sm font-semibold text-foreground" numberOfLines={1}>
@@ -191,7 +193,7 @@ export function MediaGalleryModal({
                     {item.fileSize ? ` · ${Math.round(item.fileSize / 1024)} KB` : ""}
                   </Text>
                 </View>
-                <Feather name="download" size={16} color="#0052ce" />
+                <Icon name="download" size={16} color={colors.primary} />
               </TouchableOpacity>
             )}
             ListEmptyComponent={
@@ -244,7 +246,7 @@ export function MediaGalleryModal({
 
         {isLoading && photosVideos.length === 0 ? (
           <View className="absolute inset-0 items-center justify-center">
-            <ActivityIndicator size="large" color="#0052ce" />
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
         ) : null}
       </View>

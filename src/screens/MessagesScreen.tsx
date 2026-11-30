@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
   Alert,
@@ -18,12 +19,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Buffer } from "buffer";
-import { Feather } from "@expo/vector-icons";
+import { Icon } from "../components/common/Icon";
 import { ConversationItem } from "../components/chat/ConversationItem";
 import { MessageBubble } from "../components/chat/MessageBubble";
 import { MessageInput } from "../components/chat/MessageInput";
 import { EmptyState } from "../components/common/EmptyState";
 import { TopBar } from "../components/common/TopBar";
+import { IconButton } from "../components/common/IconButton";
 import { SearchBar } from "../components/search/SearchBar";
 import { api, authStore, getSocket } from "../lib";
 import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
@@ -172,6 +174,7 @@ export function MessagesScreen({
   incomingCallBootstrap,
   onIncomingCallBootstrapHandled,
 }: MessagesScreenProps) {
+  const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const tabBarHeight = 56 + Math.max(insets.bottom, 4);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -1790,6 +1793,7 @@ export function MessagesScreen({
   return (
     <View className="flex-1 bg-background">
       <TopBar
+        variant={selectedConv ? "default" : "large"}
         title={
           selectedConv
             ? resolveConvDisplayName(selectedConv, user.id)
@@ -1798,26 +1802,25 @@ export function MessagesScreen({
               : "Tin nhắn"
         }
         subtitle={selectedConv && peerIsTyping ? "Đang soạn tin..." : undefined}
-        leftAction={
-          selectedConv
-            ? { label: "Quay lại", onPress: () => setSelectedConv(null) }
-            : undefined
-        }
+        onBack={selectedConv ? () => setSelectedConv(null) : undefined}
         rightAction={
           !selectedConv ? (
-            <TouchableOpacity
-              className="px-3 py-1.5 rounded-full bg-primary"
+            <IconButton
+              icon="friends"
+              variant="soft"
               onPress={() => openCompose("group")}
-            >
-              <Text className="text-white text-xs font-semibold">+ Nhóm</Text>
-            </TouchableOpacity>
+              accessibilityLabel="Tạo nhóm chat"
+              iconSize={20}
+            />
           ) : (
             <View className="flex-row items-center">
-              <TouchableOpacity
-                className={`w-9 h-9 rounded-full border items-center justify-center mr-2 ${isMessageSearchOpen
-                  ? "bg-primary border-primary"
-                  : "bg-surface-secondary border-border"
-                  }`}
+              <IconButton
+                icon="search"
+                variant={isMessageSearchOpen ? "soft" : "ghost"}
+                color={colors.primary}
+                size={36}
+                iconSize={20}
+                accessibilityLabel={isMessageSearchOpen ? "Đóng tìm kiếm tin nhắn" : "Tìm trong cuộc trò chuyện"}
                 onPress={() => {
                   setIsMessageSearchOpen((prev) => {
                     const next = !prev;
@@ -1828,54 +1831,33 @@ export function MessagesScreen({
                     return next;
                   });
                 }}
-                activeOpacity={0.8}
-              >
-                <Feather
-                  name="search"
-                  size={16}
-                  color={isMessageSearchOpen ? "#ffffff" : "#374151"}
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                className={`w-9 h-9 rounded-full border items-center justify-center mr-2 ${canStartCall
-                  ? "bg-primary border-primary"
-                  : "bg-surface-secondary border-border"
-                  }`}
+              />
+              <IconButton
+                icon="call"
+                color={colors.primary}
+                size={36}
+                iconSize={20}
+                disabled={!canStartCall}
+                accessibilityLabel="Gọi thoại"
                 onPress={() => handleStartCall("voice")}
+              />
+              <IconButton
+                icon="video"
+                color={colors.primary}
+                size={36}
+                iconSize={22}
                 disabled={!canStartCall}
-                activeOpacity={0.8}
-              >
-                <Feather
-                  name="phone"
-                  size={16}
-                  color={canStartCall ? "#ffffff" : "#6b7280"}
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                className={`w-9 h-9 rounded-full border items-center justify-center mr-2 ${canStartCall
-                  ? "bg-primary border-primary"
-                  : "bg-surface-secondary border-border"
-                  }`}
+                accessibilityLabel="Gọi video"
                 onPress={() => handleStartCall("video")}
-                disabled={!canStartCall}
-                activeOpacity={0.8}
-              >
-                <Feather
-                  name="video"
-                  size={16}
-                  color={canStartCall ? "#ffffff" : "#6b7280"}
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                className="w-9 h-9 rounded-full bg-surface-secondary border border-border items-center justify-center"
+              />
+              <IconButton
+                icon="moreVertical"
+                color={colors.primary}
+                size={36}
+                iconSize={20}
+                accessibilityLabel="Tùy chọn cuộc trò chuyện"
                 onPress={() => setShowConversationMenu(true)}
-                activeOpacity={0.8}
-              >
-                <Feather name="alert-circle" size={16} color="#374151" />
-              </TouchableOpacity>
+              />
             </View>
           )
         }
@@ -1883,18 +1865,18 @@ export function MessagesScreen({
 
       {selectedConv && isMessageSearchOpen ? (
         <View className="flex-row items-center px-3 py-2 bg-surface border-b border-border">
-          <Feather name="search" size={16} color="#6b7280" />
+          <Icon name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             className="flex-1 mx-2 text-sm text-foreground"
             value={messageSearchKeyword}
             onChangeText={setMessageSearchKeyword}
             placeholder="Tìm tin nhắn trong hội thoại..."
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={colors.mutedForeground}
             autoFocus
             returnKeyType="search"
           />
           {isSearchingMessages ? (
-            <ActivityIndicator size="small" color="#0052ce" />
+            <ActivityIndicator size="small" color={colors.primary} />
           ) : messageSearchKeyword ? (
             <TouchableOpacity
               onPress={() => {
@@ -1903,7 +1885,7 @@ export function MessagesScreen({
               }}
               className="p-1"
             >
-              <Feather name="x" size={16} color="#6b7280" />
+              <Icon name="close" size={16} color={colors.mutedForeground} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -1914,7 +1896,7 @@ export function MessagesScreen({
         if (!pinnedMessage) return null;
         return (
           <TouchableOpacity 
-            className="flex-row items-center px-4 py-2 bg-indigo-50 border-b border-indigo-100"
+            className="flex-row items-center px-4 py-2 bg-primary-soft border-b border-primary/20"
             activeOpacity={0.8}
             onPress={() => {
               const idx = messages.findIndex(m => m.id === pinnedMessage.id);
@@ -1927,9 +1909,9 @@ export function MessagesScreen({
               }
             }}
           >
-            <Feather name="paperclip" size={14} color="#4f46e5" />
+            <Icon name="attach" size={14} color={colors.primary} />
             <View className="ml-2 flex-1">
-              <Text className="text-xs font-semibold text-indigo-600 mb-0.5">Tin nhắn đã ghim</Text>
+              <Text className="text-xs font-semibold text-primary mb-0.5">Tin nhắn đã ghim</Text>
               <Text className="text-[13px] text-foreground" numberOfLines={1}>
                 {pinnedMessage.type === "image" ? "🖼 Ảnh" : pinnedMessage.type === "video" ? "📹 Video" : pinnedMessage.type === "file" ? "📎 Tệp đính kèm" : String(pinnedMessage.content || "")}
               </Text>
@@ -1942,7 +1924,7 @@ export function MessagesScreen({
               }} 
               className="p-1"
             >
-              <Feather name="x" size={16} color="#6b7280" />
+              <Icon name="close" size={16} color={colors.mutedForeground} />
             </TouchableOpacity>
           </TouchableOpacity>
         );
@@ -1979,13 +1961,13 @@ export function MessagesScreen({
                   setRefreshing(true);
                   void loadConversations();
                 }}
-                tintColor="#0052ce"
+                tintColor={colors.primary}
               />
             }
             ListEmptyComponent={
               !isLoading ? (
                 <EmptyState
-                  icon="💬"
+                  icon="chat"
                   title={
                     conversationKeyword.trim().length
                       ? "Không tìm thấy cuộc trò chuyện phù hợp"
@@ -2101,7 +2083,7 @@ export function MessagesScreen({
                     key={`suggestion-${i}-${s.slice(0, 15)}`}
                     onPress={() => { setMessageText(s); setAiSuggestions([]); }}
                     style={{
-                      backgroundColor: "#e0e7ff",
+                      backgroundColor: colors.primarySoft,
                       borderRadius: 99,
                       paddingHorizontal: 12,
                       paddingVertical: 7,
@@ -2109,7 +2091,7 @@ export function MessagesScreen({
                     }}
                     activeOpacity={0.75}
                   >
-                    <Text style={{ fontSize: 12, color: "#4f46e5" }}>{s}</Text>
+                    <Text style={{ fontSize: 12, color: colors.primary }}>{s}</Text>
                   </TouchableOpacity>
                 ))}
                 <TouchableOpacity
@@ -2117,17 +2099,17 @@ export function MessagesScreen({
                   style={{ padding: 7 }}
                   activeOpacity={0.7}
                 >
-                  <Feather name="x" size={14} color="#9ca3af" />
+                  <Icon name="close" size={14} color={colors.mutedForeground} />
                 </TouchableOpacity>
               </ScrollView>
             )}
             {replyToMessage && (
-              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#f0f4ff", borderLeftWidth: 3, borderLeftColor: "#4f46e5", paddingHorizontal: 12, paddingVertical: 6, marginHorizontal: 8, marginBottom: 4, borderRadius: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.primarySoft, borderLeftWidth: 3, borderLeftColor: colors.primary, paddingHorizontal: 12, paddingVertical: 6, marginHorizontal: 8, marginBottom: 4, borderRadius: 6 }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, color: "#4f46e5", fontWeight: "600", marginBottom: 1 }} numberOfLines={1}>
+                  <Text style={{ fontSize: 12, color: colors.primary, fontWeight: "600", marginBottom: 1 }} numberOfLines={1}>
                     {replyToMessage.senderName || "Tin nhắn"}
                   </Text>
-                  <Text style={{ fontSize: 12, color: "#6b7280" }} numberOfLines={1}>
+                  <Text style={{ fontSize: 12, color: colors.mutedForeground }} numberOfLines={1}>
                     {replyToMessage.type === "image" ? "🖼 Ảnh"
                       : replyToMessage.type === "video" ? "📹 Video"
                       : replyToMessage.type === "file" ? "📎 Tệp đính kèm"
@@ -2135,16 +2117,16 @@ export function MessagesScreen({
                   </Text>
                 </View>
                 <TouchableOpacity onPress={() => setReplyToMessage(null)} style={{ padding: 4 }} activeOpacity={0.7}>
-                  <Feather name="x" size={14} color="#9ca3af" />
+                  <Icon name="close" size={14} color={colors.mutedForeground} />
                 </TouchableOpacity>
               </View>
             )}
             {showStickerPanel && (
               <View
                 style={{
-                  backgroundColor: "#f8fafc",
+                  backgroundColor: colors.surfaceSecondary,
                   borderTopWidth: 1,
-                  borderTopColor: "#e5e7eb",
+                  borderTopColor: colors.border,
                   paddingVertical: 10,
                   paddingHorizontal: 8,
                 }}
@@ -2171,9 +2153,9 @@ export function MessagesScreen({
                 activeOpacity={0.7}
               >
                 {isLoadingSuggestions ? (
-                  <ActivityIndicator size="small" color="#0052ce" />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <Feather name="zap" size={20} color="#0052ce" />
+                  <Icon name="flash-outline" size={20} color={colors.primary} />
                 )}
               </TouchableOpacity>
               <TouchableOpacity
@@ -2184,10 +2166,9 @@ export function MessagesScreen({
                 style={{ paddingHorizontal: 6, paddingVertical: 10 }}
                 activeOpacity={0.7}
               >
-                <Feather
-                  name="smile"
+                <Icon name="emoji"
                   size={20}
-                  color={showStickerPanel ? "#0052ce" : "#6b7280"}
+                  color={showStickerPanel ? colors.primary : colors.mutedForeground}
                 />
               </TouchableOpacity>
               <View style={{ flex: 1 }}>
@@ -2231,13 +2212,13 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={call.cancelOutgoing}
       >
-        <View className="flex-1 bg-black/45 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full rounded-2xl bg-surface border border-border p-5">
             <View className="w-12 h-12 rounded-full bg-primary/15 items-center justify-center self-center mb-3">
-              <Feather
-                name={call.outgoingCall?.callType === "voice" ? "phone" : "video"}
+              <Icon
+                name={call.outgoingCall?.callType === "voice" ? "call" : "video"}
                 size={22}
-                color="#0052ce"
+                color={colors.primary}
               />
             </View>
             <Text className="text-base font-bold text-foreground text-center mb-1">
@@ -2250,11 +2231,11 @@ export function MessagesScreen({
             </Text>
 
             <View className="items-center mb-4">
-              <ActivityIndicator color="#0052ce" />
+              <ActivityIndicator color={colors.primary} />
             </View>
 
             <TouchableOpacity
-              className="h-11 rounded-xl border border-red-200 bg-red-50 items-center justify-center"
+              className="h-11 rounded-xl border border-danger/30 bg-danger-soft items-center justify-center"
               onPress={call.cancelOutgoing}
               activeOpacity={0.85}
             >
@@ -2270,13 +2251,13 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={call.declineIncoming}
       >
-        <View className="flex-1 bg-black/45 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full rounded-2xl bg-surface border border-border p-5">
             <View className="w-12 h-12 rounded-full bg-primary/15 items-center justify-center self-center mb-3">
-              <Feather
-                name={call.incomingCall?.callType === "voice" ? "phone" : "video"}
+              <Icon
+                name={call.incomingCall?.callType === "voice" ? "call" : "video"}
                 size={22}
-                color="#0052ce"
+                color={colors.primary}
               />
             </View>
             <Text className="text-base font-bold text-foreground text-center mb-1">
@@ -2290,7 +2271,7 @@ export function MessagesScreen({
 
             <View className="flex-row items-center">
               <TouchableOpacity
-                className="flex-1 h-11 rounded-xl border border-red-200 bg-red-50 items-center justify-center mr-2"
+                className="flex-1 h-11 rounded-xl border border-danger/30 bg-danger-soft items-center justify-center mr-2"
                 onPress={call.declineIncoming}
                 activeOpacity={0.85}
               >
@@ -2370,7 +2351,7 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={() => setShowRenameModal(false)}
       >
-        <View className="flex-1 bg-black/35 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full rounded-2xl bg-surface border border-border p-5">
             <Text className="text-base font-bold text-foreground mb-3">
               Đổi tên nhóm
@@ -2380,7 +2361,7 @@ export function MessagesScreen({
               value={renameGroupInput}
               onChangeText={setRenameGroupInput}
               placeholder="Nhập tên nhóm mới..."
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={colors.mutedForeground}
               maxLength={60}
               autoFocus
               returnKeyType="done"
@@ -2403,7 +2384,7 @@ export function MessagesScreen({
                 activeOpacity={0.85}
               >
                 {isMutatingConversation ? (
-                  <ActivityIndicator color="#ffffff" size="small" />
+                  <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : (
                   <Text className="text-white font-semibold text-sm">Lưu</Text>
                 )}
@@ -2420,7 +2401,7 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={() => setNicknameDialog(null)}
       >
-        <View className="flex-1 bg-black/35 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full rounded-2xl bg-surface border border-border p-5">
             <Text className="text-base font-bold text-foreground mb-1">
               Đặt biệt danh
@@ -2433,7 +2414,7 @@ export function MessagesScreen({
               value={nicknameInput}
               onChangeText={setNicknameInput}
               placeholder="Nhập biệt danh (để trống để xóa)..."
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={colors.mutedForeground}
               maxLength={60}
               autoFocus
               returnKeyType="done"
@@ -2466,7 +2447,7 @@ export function MessagesScreen({
         onRequestClose={() => setEmojiPickerMessage(null)}
       >
         <TouchableOpacity
-          className="flex-1 bg-black/40 items-center justify-center"
+          className="flex-1 bg-overlay items-center justify-center"
           activeOpacity={1}
           onPress={() => setEmojiPickerMessage(null)}
         >
@@ -2496,12 +2477,12 @@ export function MessagesScreen({
         animationType="slide"
         onRequestClose={() => setForwardTargetMessage(null)}
       >
-        <View className="flex-1 bg-black/35 justify-end">
+        <View className="flex-1 bg-overlay justify-end">
           <View className="bg-surface rounded-t-3xl px-4 pt-4 pb-6 border-t border-border" style={{ maxHeight: "65%" }}>
             <View className="flex-row items-center justify-between mb-3">
               <Text className="text-base font-bold text-foreground">Chuyển tiếp đến</Text>
               <TouchableOpacity onPress={() => setForwardTargetMessage(null)}>
-                <Feather name="x" size={18} color="#6b7280" />
+                <Icon name="close" size={18} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
             <FlatList
@@ -2525,9 +2506,9 @@ export function MessagesScreen({
                     {displayName}
                   </Text>
                   {isForwarding ? (
-                    <ActivityIndicator size="small" color="#0052ce" />
+                    <ActivityIndicator size="small" color={colors.primary} />
                   ) : (
-                    <Feather name="send" size={16} color="#0052ce" />
+                    <Icon name="send" size={16} color={colors.primary} />
                   )}
                 </TouchableOpacity>
                 );
@@ -2553,7 +2534,7 @@ export function MessagesScreen({
           setAddMemberResults([]);
         }}
       >
-        <View className="flex-1 bg-black/35 justify-end">
+        <View className="flex-1 bg-overlay justify-end">
           <View
             className="bg-surface rounded-t-3xl px-4 pt-4 pb-6 border-t border-border"
             style={{ maxHeight: "75%" }}
@@ -2569,7 +2550,7 @@ export function MessagesScreen({
                   setAddMemberResults([]);
                 }}
               >
-                <Feather name="x" size={18} color="#6b7280" />
+                <Icon name="close" size={18} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
             <SearchBar
@@ -2579,7 +2560,7 @@ export function MessagesScreen({
             />
             {isSearchingAddMember ? (
               <View className="py-4 items-center">
-                <ActivityIndicator color="#0052ce" />
+                <ActivityIndicator color={colors.primary} />
               </View>
             ) : (
               <FlatList
@@ -2627,7 +2608,7 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={() => setShowConversationMenu(false)}
       >
-        <View className="flex-1 bg-black/35 justify-end">
+        <View className="flex-1 bg-overlay justify-end">
           <View className="bg-surface rounded-t-3xl px-4 py-4 border-t border-border">
             <View className="w-10 h-1 bg-border rounded-full self-center mb-4" />
 
@@ -2637,7 +2618,7 @@ export function MessagesScreen({
 
             {isLoadingConversationDetail ? (
               <View className="py-3 items-center">
-                <ActivityIndicator color="#0052ce" />
+                <ActivityIndicator color={colors.primary} />
               </View>
             ) : null}
 
@@ -2650,7 +2631,7 @@ export function MessagesScreen({
                 }}
                 activeOpacity={0.8}
               >
-                <Feather name="user" size={16} color="#111827" />
+                <Icon name="person-outline" size={16} color={colors.foreground} />
                 <Text className="ml-3 text-sm font-medium text-foreground">
                   Xem trang cá nhân
                 </Text>
@@ -2666,7 +2647,7 @@ export function MessagesScreen({
                 }}
                 activeOpacity={0.8}
               >
-                <Feather name="users" size={16} color="#111827" />
+                <Icon name="friends" size={16} color={colors.foreground} />
                 <Text className="ml-3 text-sm font-medium text-foreground">
                   Xem thành viên
                 </Text>
@@ -2683,7 +2664,7 @@ export function MessagesScreen({
                 }}
                 activeOpacity={0.8}
               >
-                <Feather name="edit-2" size={16} color="#111827" />
+                <Icon name="edit" size={16} color={colors.foreground} />
                 <Text className="ml-3 text-sm font-medium text-foreground">
                   Đổi tên nhóm
                 </Text>
@@ -2701,7 +2682,7 @@ export function MessagesScreen({
                 }}
                 activeOpacity={0.8}
               >
-                <Feather name="user-plus" size={16} color="#111827" />
+                <Icon name="userAdd" size={16} color={colors.foreground} />
                 <Text className="ml-3 text-sm font-medium text-foreground">
                   Thêm thành viên
                 </Text>
@@ -2717,7 +2698,7 @@ export function MessagesScreen({
                 disabled={isMutatingConversation}
                 activeOpacity={0.8}
               >
-                <Feather name="image" size={16} color="#111827" />
+                <Icon name="image" size={16} color={colors.foreground} />
                 <Text className="ml-3 text-sm font-medium text-foreground">
                   Đổi avatar nhóm
                 </Text>
@@ -2732,7 +2713,7 @@ export function MessagesScreen({
               }}
               activeOpacity={0.8}
             >
-              <Feather name="image" size={16} color="#111827" />
+              <Icon name="image" size={16} color={colors.foreground} />
               <Text className="ml-3 text-sm font-medium text-foreground">
                 Ảnh, video và tệp đã chia sẻ
               </Text>
@@ -2746,10 +2727,9 @@ export function MessagesScreen({
               disabled={isMutatingConversation}
               activeOpacity={0.8}
             >
-              <Feather
-                name="bookmark"
+              <Icon name="bookmark"
                 size={16}
-                color={activeConversation?.isPinned ? "#0052ce" : "#111827"}
+                color={activeConversation?.isPinned ? colors.primary : colors.foreground}
               />
               <Text className="ml-3 text-sm font-medium text-foreground">
                 {activeConversation?.isPinned
@@ -2764,10 +2744,10 @@ export function MessagesScreen({
               disabled={isMutatingConversation}
               activeOpacity={0.8}
             >
-              <Feather
-                name={activeConversation?.isMuted ? "volume-2" : "volume-x"}
+              <Icon
+                name={activeConversation?.isMuted ? "speaker" : "mute"}
                 size={16}
-                color="#111827"
+                color={colors.foreground}
               />
               <Text className="ml-3 text-sm font-medium text-foreground">
                 {activeConversation?.isMuted ? "Bỏ tắt tiếng" : "Tắt tiếng hội thoại"}
@@ -2782,10 +2762,10 @@ export function MessagesScreen({
               disabled={isMutatingConversation}
               activeOpacity={0.8}
             >
-              <Feather
-                name={conversationNotificationsEnabled ? "bell" : "bell-off"}
+              <Icon
+                name={conversationNotificationsEnabled ? "bell" : "mute"}
                 size={16}
-                color="#111827"
+                color={colors.foreground}
               />
               <Text className="ml-3 text-sm font-medium text-foreground">
                 {conversationNotificationsEnabled
@@ -2800,7 +2780,7 @@ export function MessagesScreen({
               disabled={isMutatingConversation}
               activeOpacity={0.8}
             >
-              <Feather name="trash" size={16} color="#111827" />
+              <Icon name="trash" size={16} color={colors.foreground} />
               <Text className="ml-3 text-sm font-medium text-foreground">
                 Xóa lịch sử trò chuyện
               </Text>
@@ -2810,7 +2790,7 @@ export function MessagesScreen({
               <TouchableOpacity
                 className={`h-12 rounded-xl border px-4 mb-2 flex-row items-center ${activeConversation?.isBlockedByMe
                   ? "border-border bg-surface-secondary"
-                  : "border-red-200 bg-red-50"
+                  : "border-danger/30 bg-danger-soft"
                   }`}
                 onPress={() => {
                   void handleToggleBlockPeer();
@@ -2818,10 +2798,10 @@ export function MessagesScreen({
                 disabled={isMutatingConversation || Boolean(activeConversation?.isBlockedMe)}
                 activeOpacity={0.8}
               >
-                <Feather
-                  name={activeConversation?.isBlockedByMe ? "unlock" : "slash"}
+                <Icon
+                  name={activeConversation?.isBlockedByMe ? "unlock" : "block"}
                   size={16}
-                  color={activeConversation?.isBlockedByMe ? "#111827" : "#dc2626"}
+                  color={activeConversation?.isBlockedByMe ? colors.foreground : colors.danger}
                 />
                 <Text
                   className={`ml-3 text-sm font-medium ${activeConversation?.isBlockedByMe
@@ -2836,12 +2816,12 @@ export function MessagesScreen({
 
             {canLeaveGroup ? (
               <TouchableOpacity
-                className="h-12 rounded-xl border border-red-200 bg-red-50 px-4 mb-2 flex-row items-center"
+                className="h-12 rounded-xl border border-danger/30 bg-danger-soft px-4 mb-2 flex-row items-center"
                 onPress={handleLeaveGroup}
                 disabled={isMutatingConversation}
                 activeOpacity={0.8}
               >
-                <Feather name="log-out" size={16} color="#dc2626" />
+                <Icon name="logout" size={16} color={colors.danger} />
                 <Text className="ml-3 text-sm font-medium text-danger">
                   Rời khỏi nhóm
                 </Text>
@@ -2850,12 +2830,12 @@ export function MessagesScreen({
 
             {canDissolveGroup ? (
               <TouchableOpacity
-                className="h-12 rounded-xl border border-red-200 bg-red-50 px-4 mb-2 flex-row items-center"
+                className="h-12 rounded-xl border border-danger/30 bg-danger-soft px-4 mb-2 flex-row items-center"
                 onPress={handleDissolveGroup}
                 disabled={isMutatingConversation}
                 activeOpacity={0.8}
               >
-                <Feather name="trash-2" size={16} color="#dc2626" />
+                <Icon name="trash" size={16} color={colors.danger} />
                 <Text className="ml-3 text-sm font-medium text-danger">
                   Giải tán nhóm
                 </Text>
@@ -2879,14 +2859,14 @@ export function MessagesScreen({
         animationType="fade"
         onRequestClose={() => setShowMembersModal(false)}
       >
-        <View className="flex-1 bg-black/35 items-center justify-center px-6">
+        <View className="flex-1 bg-overlay items-center justify-center px-6">
           <View className="w-full max-h-[80%] rounded-2xl bg-surface border border-border p-4">
             <View className="flex-row items-center justify-between mb-3">
               <Text className="text-base font-bold text-foreground">
                 Thành viên nhóm
               </Text>
               <TouchableOpacity onPress={() => setShowMembersModal(false)}>
-                <Feather name="x" size={18} color="#6b7280" />
+                <Icon name="close" size={18} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
 
@@ -2935,7 +2915,7 @@ export function MessagesScreen({
                         </Text>
                       ) : null}
                       {!isMe ? (
-                        <Feather name="more-vertical" size={14} color="#9ca3af" />
+                        <Icon name="moreVertical" size={14} color={colors.mutedForeground} />
                       ) : null}
                     </View>
                   </TouchableOpacity>
@@ -2960,7 +2940,7 @@ export function MessagesScreen({
         onRequestClose={() => setActionMenuMessage(null)}
       >
         <TouchableOpacity 
-          className="flex-1 justify-end bg-black/40"
+          className="flex-1 justify-end bg-overlay"
           activeOpacity={1}
           onPress={() => setActionMenuMessage(null)}
         >
@@ -2986,7 +2966,7 @@ export function MessagesScreen({
                       }}
                     >
                       <Text className="text-[15px] text-foreground font-medium">Sao chép nội dung</Text>
-                      <Feather name="copy" size={20} color="#4b5563" />
+                      <Icon name="copy" size={20} color={colors.mutedForeground} />
                     </TouchableOpacity>
                   )}
 
@@ -2999,7 +2979,7 @@ export function MessagesScreen({
                     }}
                   >
                     <Text className="text-[15px] text-foreground font-medium">Trả lời</Text>
-                    <Feather name="corner-up-left" size={20} color="#4b5563" />
+                    <Icon name="reply" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -3011,7 +2991,7 @@ export function MessagesScreen({
                     }}
                   >
                     <Text className="text-[15px] text-foreground font-medium">React cảm xúc</Text>
-                    <Feather name="smile" size={20} color="#4b5563" />
+                    <Icon name="emoji" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -3023,7 +3003,7 @@ export function MessagesScreen({
                     }}
                   >
                     <Text className="text-[15px] text-foreground font-medium">Chuyển tiếp</Text>
-                    <Feather name="corner-up-right" size={20} color="#4b5563" />
+                    <Icon name="share" size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
 
                   {hasText && (
@@ -3036,7 +3016,7 @@ export function MessagesScreen({
                       }}
                     >
                       <Text className="text-[15px] text-foreground font-medium">Dịch tin nhắn</Text>
-                      <Feather name="globe" size={20} color="#4b5563" />
+                      <Icon name="globe" size={20} color={colors.mutedForeground} />
                     </TouchableOpacity>
                   )}
 
@@ -3068,7 +3048,7 @@ export function MessagesScreen({
                     <Text className="text-[15px] text-foreground font-medium">
                       {actionMenuMessage.isPinned ? "Bỏ ghim tin nhắn" : "Ghim tin nhắn"}
                     </Text>
-                    <Feather name={actionMenuMessage.isPinned ? "slash" : "paperclip"} size={20} color="#4b5563" />
+                    <Icon name={actionMenuMessage.isPinned ? "remove-circle-outline" : "pin"} size={20} color={colors.mutedForeground} />
                   </TouchableOpacity>
 
                   {isMe && (
@@ -3090,7 +3070,7 @@ export function MessagesScreen({
                       }}
                     >
                       <Text className="text-[15px] text-danger font-medium">Thu hồi tin nhắn</Text>
-                      <Feather name="rotate-ccw" size={20} color="#dc2626" />
+                      <Icon name="recall" size={20} color={colors.danger} />
                     </TouchableOpacity>
                   )}
 
@@ -3114,7 +3094,7 @@ export function MessagesScreen({
                     }}
                   >
                     <Text className="text-[15px] text-danger font-medium">Xóa tin nhắn</Text>
-                    <Feather name="trash-2" size={20} color="#dc2626" />
+                    <Icon name="trash" size={20} color={colors.danger} />
                   </TouchableOpacity>
                 </ScrollView>
               );

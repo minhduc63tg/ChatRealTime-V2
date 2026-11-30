@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { TouchableOpacity, View } from "react-native";
 import { Text, TextInput } from "../../../components/common/Text";
 
@@ -13,14 +14,15 @@ export function FriendsSearchInput({
   onChangeText,
   onClear,
 }: FriendsSearchInputProps) {
+  const { colors } = useAppTheme();
   return (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#fff",
+        backgroundColor: colors.surface,
         borderBottomWidth: 1,
-        borderBottomColor: "#e5e7eb",
+        borderBottomColor: colors.border,
         paddingHorizontal: 16,
         paddingVertical: 10,
       }}
@@ -30,21 +32,21 @@ export function FriendsSearchInput({
         style={{
           flex: 1,
           height: 40,
-          backgroundColor: "#f3f4f6",
+          backgroundColor: colors.surfaceSecondary,
           borderRadius: 20,
           paddingHorizontal: 14,
           fontSize: 14,
-          color: "#111827",
+          color: colors.foreground,
         }}
         placeholder="Tìm theo tên hoặc email..."
-        placeholderTextColor="#9ca3af"
+        placeholderTextColor={colors.mutedForeground}
         value={value}
         onChangeText={onChangeText}
         autoFocus
       />
       {value.length > 0 ? (
         <TouchableOpacity onPress={onClear} style={{ marginLeft: 8 }}>
-          <Text style={{ fontSize: 16, color: "#9ca3af" }}>✕</Text>
+          <Text style={{ fontSize: 16, color: colors.mutedForeground }}>✕</Text>
         </TouchableOpacity>
       ) : null}
     </View>

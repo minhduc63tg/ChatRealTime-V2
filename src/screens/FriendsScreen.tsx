@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../theme";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { TopBar } from "../components/common/TopBar";
 import {
@@ -17,6 +18,7 @@ export function FriendsScreen({
   onMessageFriend,
   onOpenUserProfile,
 }: FriendsScreenProps) {
+  const { colors } = useAppTheme();
   const {
     activeTab,
     setActiveTab,
@@ -69,8 +71,8 @@ export function FriendsScreen({
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
-      <TopBar title="Bạn bè" />
+    <View style={{ flex: 1, backgroundColor: colors.surfaceSecondary }}>
+      <TopBar title="Bạn bè" variant="large" borderless />
 
       <FriendsTabs
         activeTab={activeTab}
@@ -93,12 +95,12 @@ export function FriendsScreen({
           keyExtractor={(item) => String(item.id)}
           renderItem={renderFriend}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#0052ce" />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
           }
           ListEmptyComponent={
             <FriendsListPlaceholder
               loading={isLoadingFriends}
-              icon="👥"
+              icon="friends"
               title="Chưa có bạn bè nào"
               subtitle="Chuyển sang tab Tìm bạn để kết nối thêm bạn mới."
             />
@@ -113,12 +115,12 @@ export function FriendsScreen({
           keyExtractor={(item) => String(item.id)}
           renderItem={renderPending}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#0052ce" />
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
           }
           ListEmptyComponent={
             <FriendsListPlaceholder
               loading={isLoadingPending}
-              icon="📬"
+              icon="mail"
               title="Không có lời mời nào"
               subtitle="Khi có người gửi lời mời kết bạn, chúng sẽ hiển thị ở đây."
             />
@@ -135,7 +137,7 @@ export function FriendsScreen({
           ListHeaderComponent={
             isSearching ? (
               <View style={{ alignItems: "center", paddingTop: 20 }}>
-                <ActivityIndicator size="small" color="#0052ce" />
+                <ActivityIndicator size="small" color={colors.primary} />
               </View>
             ) : null
           }
@@ -143,7 +145,7 @@ export function FriendsScreen({
             !isSearching ? (
               <FriendsListPlaceholder
                 loading={false}
-                icon="🔍"
+                icon="search"
                 title={searchKeyword.length >= 2 ? "Không tìm thấy người dùng" : "Tìm kiếm bạn bè"}
                 subtitle={
                   searchKeyword.length >= 2

@@ -1,4 +1,5 @@
 import React from "react";
+import { useAppTheme } from "../../../theme";
 import { TouchableOpacity, View } from "react-native";
 import { Text } from "../../../components/common/Text";
 
@@ -10,6 +11,7 @@ interface TabButtonProps {
 }
 
 export function TabButton({ label, active, count, onPress }: TabButtonProps) {
+  const { colors } = useAppTheme();
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -19,7 +21,7 @@ export function TabButton({ label, active, count, onPress }: TabButtonProps) {
         alignItems: "center",
         paddingVertical: 10,
         borderBottomWidth: 2,
-        borderBottomColor: active ? "#0052ce" : "transparent",
+        borderBottomColor: active ? colors.primary : "transparent",
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
@@ -27,7 +29,7 @@ export function TabButton({ label, active, count, onPress }: TabButtonProps) {
           style={{
             fontSize: 13,
             fontWeight: "600",
-            color: active ? "#0052ce" : "#6b7280",
+            color: active ? colors.primary : colors.mutedForeground,
           }}
         >
           {label}
@@ -35,7 +37,7 @@ export function TabButton({ label, active, count, onPress }: TabButtonProps) {
         {count && count > 0 ? (
           <View
             style={{
-              backgroundColor: "#ef4444",
+              backgroundColor: colors.danger,
               borderRadius: 10,
               minWidth: 18,
               height: 18,
@@ -44,7 +46,7 @@ export function TabButton({ label, active, count, onPress }: TabButtonProps) {
               paddingHorizontal: 4,
             }}
           >
-            <Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{count}</Text>
+            <Text style={{ color: colors.primaryForeground, fontSize: 10, fontWeight: "700" }}>{count}</Text>
           </View>
         ) : null}
       </View>
