@@ -322,6 +322,7 @@ function mapAuthUser(raw: any): AuthUser {
 
   return {
     id: Number(raw?.id ?? raw?.userId ?? raw?.user_id ?? 0),
+    username: raw?.username || null,
     email: raw?.email || null,
     phone: raw?.phone || null,
     fullName: String(raw?.fullName || raw?.full_name || raw?.displayName || "Người dùng"),
@@ -542,7 +543,8 @@ function mapNotification(raw: any): Notification {
     isRead,
     is_read: isRead,
     meta: raw?.meta || null,
-    createdAt: String(raw?.createdAt || new Date().toISOString()),
+    // Backend trả created_at (snake_case) cho thông báo.
+    createdAt: String(raw?.createdAt || raw?.created_at || new Date().toISOString()),
   };
 }
 
@@ -1125,6 +1127,7 @@ export const api = {
         privacyLastSeen: boolean;
         privacyProfilePhoto: boolean;
         allowFriendRequests: boolean;
+        allowSearchIndexing?: boolean;
       };
     }>("/api/social/settings").then((res) => res.settings),
 
@@ -1132,17 +1135,32 @@ export const api = {
     privacyLastSeen?: boolean;
     privacyProfilePhoto?: boolean;
     allowFriendRequests?: boolean;
+    /** Cho phép công cụ tìm kiếm hiển thị hồ sơ trên web. */
+    allowSearchIndexing?: boolean;
   }) =>
     request<{
       settings: {
         privacyLastSeen: boolean;
         privacyProfilePhoto: boolean;
         allowFriendRequests: boolean;
+        allowSearchIndexing?: boolean;
       };
     }>("/api/social/settings", {
       method: "PUT",
       body: JSON.stringify(payload),
     }).then((res) => res.settings),
+
+  // Username (URL hồ sơ trên web /@username)
+  checkUsername: (username: string) =>
+    request<{ username: string; valid: boolean; available: boolean; message?: string }>(
+      `/api/social/username/check?username=${encodeURIComponent(username)}`,
+    ),
+
+  changeUsername: (username: string) =>
+    request<{ message: string; user: any }>("/api/social/username", {
+      method: "PUT",
+      body: JSON.stringify({ username }),
+    }).then((res) => ({ message: res.message, user: mapAuthUser(res.user) })),
 
   // Reports
   submitReport: (payload: {

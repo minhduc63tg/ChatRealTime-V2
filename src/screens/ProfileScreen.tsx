@@ -52,6 +52,10 @@ export function ProfileScreen({
   const [privacyLastSeen, setPrivacyLastSeen] = useState(false);
   const [privacyProfilePhoto, setPrivacyProfilePhoto] = useState(false);
   const [allowFriendRequests, setAllowFriendRequests] = useState(true);
+  const [allowSearchIndexing, setAllowSearchIndexing] = useState(true);
+  const [username, setUsername] = useState(user.username || "");
+  const [usernameStatus, setUsernameStatus] = useState("");
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
   const [isLoadingPrivacy, setIsLoadingPrivacy] = useState(true);
   const [savingPrivacyKey, setSavingPrivacyKey] = useState<string | null>(null);
 
@@ -60,6 +64,7 @@ export function ProfileScreen({
     setDateOfBirth(user.dateOfBirth || "");
     setGender(user.gender || "");
     setAvatarUrl(user.avatarUrl || null);
+    setUsername(user.username || "");
   }, [user]);
 
   useEffect(() => {
@@ -70,6 +75,7 @@ export function ProfileScreen({
         setPrivacyLastSeen(Boolean(s.privacyLastSeen));
         setPrivacyProfilePhoto(Boolean(s.privacyProfilePhoto));
         setAllowFriendRequests(Boolean(s.allowFriendRequests));
+        setAllowSearchIndexing(s.allowSearchIndexing !== false);
       })
       .catch(() => { /* silent */ })
       .finally(() => { if (!canceled) setIsLoadingPrivacy(false); });
@@ -77,12 +83,16 @@ export function ProfileScreen({
   }, []);
 
   const handleTogglePrivacy = async (
-    key: "privacyLastSeen" | "privacyProfilePhoto" | "allowFriendRequests",
+    key: "privacyLastSeen" | "privacyProfilePhoto" | "allowFriendRequests" | "allowSearchIndexing",
     value: boolean,
   ) => {
-    if (key === "privacyLastSeen") setPrivacyLastSeen(value);
-    else if (key === "privacyProfilePhoto") setPrivacyProfilePhoto(value);
-    else setAllowFriendRequests(value);
+    const setters = {
+      privacyLastSeen: setPrivacyLastSeen,
+      privacyProfilePhoto: setPrivacyProfilePhoto,
+      allowFriendRequests: setAllowFriendRequests,
+      allowSearchIndexing: setAllowSearchIndexing,
+    };
+    setters[key](value);
 
     setSavingPrivacyKey(key);
     try {
@@ -90,11 +100,10 @@ export function ProfileScreen({
       setPrivacyLastSeen(Boolean(updated.privacyLastSeen));
       setPrivacyProfilePhoto(Boolean(updated.privacyProfilePhoto));
       setAllowFriendRequests(Boolean(updated.allowFriendRequests));
+      setAllowSearchIndexing(updated.allowSearchIndexing !== false);
     } catch {
       // revert on error
-      if (key === "privacyLastSeen") setPrivacyLastSeen(!value);
-      else if (key === "privacyProfilePhoto") setPrivacyProfilePhoto(!value);
-      else setAllowFriendRequests(!value);
+      setters[key](!value);
     } finally {
       setSavingPrivacyKey(null);
     }
@@ -178,6 +187,27 @@ export function ProfileScreen({
       setStatus(err instanceof Error ? err.message : "Tải avatar lên thất bại");
     } finally {
       setIsUploadingAvatar(false);
+    }
+  };
+
+  /** Username: chữ thường không dấu, số, "." và "_" (3–30 ký tự); dùng cho link hồ sơ /@username trên web. */
+  const handleSaveUsername = async () => {
+    const next = username.trim().replace(/^@+/, "").toLowerCase();
+    if (!next || next === user.username) return;
+    setIsSavingUsername(true);
+    setUsernameStatus("");
+    try {
+      const check = await api.checkUsername(next);
+      if (!check.valid) throw new Error(check.message || "Username không hợp lệ");
+      if (!check.available) throw new Error("Username đã có người dùng");
+      const res = await api.changeUsername(next);
+      onUserUpdated?.({ ...user, ...res.user });
+      setUsername(res.user.username || next);
+      setUsernameStatus("Đã đổi username");
+    } catch (err) {
+      setUsernameStatus(err instanceof Error ? err.message : "Đổi username thất bại");
+    } finally {
+      setIsSavingUsername(false);
     }
   };
 
@@ -319,6 +349,37 @@ export function ProfileScreen({
         </Card>
 
         <Card style={{ marginBottom: 12 }}>
+          <Text className="text-base font-bold text-foreground mb-1">Username</Text>
+          <Text className="text-xs text-muted-foreground mb-3">
+            Địa chỉ trang cá nhân trên web: /@{username || user.username || "username"}
+          </Text>
+          <Input
+            label="Username"
+            placeholder="vd. nguyen.an"
+            value={username}
+            onChangeText={(v) => {
+              setUsername(v.replace(/^@+/, "").toLowerCase());
+              setUsernameStatus("");
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={30}
+          />
+          {usernameStatus ? (
+            <Text className="text-xs text-muted-foreground mb-2">{usernameStatus}</Text>
+          ) : null}
+          <Button
+            title="Đổi username"
+            variant="soft"
+            onPress={() => {
+              void handleSaveUsername();
+            }}
+            loading={isSavingUsername}
+            disabled={!username.trim() || username.trim().toLowerCase() === (user.username || "")}
+          />
+        </Card>
+
+        <Card style={{ marginBottom: 12 }}>
           <View className="flex-row items-center justify-between mb-3">
             <Text className="text-base font-bold text-foreground">Quyền riêng tư</Text>
             {isLoadingPrivacy ? <ActivityIndicator size="small" color={colors.primary} /> : null}
@@ -342,6 +403,12 @@ export function ProfileScreen({
               label: "Nhận lời mời kết bạn",
               desc: "Cho phép người khác gửi lời mời kết bạn đến bạn",
               value: allowFriendRequests,
+            },
+            {
+              key: "allowSearchIndexing" as const,
+              label: "Cho phép công cụ tìm kiếm hiển thị hồ sơ",
+              desc: "Google có thể hiện trang cá nhân và bài viết công khai của bạn trên web",
+              value: allowSearchIndexing,
             },
           ].map((item, index, arr) => (
             <View

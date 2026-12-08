@@ -1,5 +1,7 @@
 export type AuthUser = {
   id: number;
+  /** Dùng cho URL hồ sơ trên web: /@username */
+  username?: string | null;
   email?: string | null;
   phone?: string | null;
   fullName: string;
