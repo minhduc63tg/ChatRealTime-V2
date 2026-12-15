@@ -29,7 +29,8 @@
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH",
-        "android.permission.BLUETOOTH_CONNECT"
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "userInterfaceStyle": "automatic"
     },
@@ -44,7 +45,13 @@
     "plugins": [
       "expo-video",
       "expo-font",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-notifications",
+        {
+          "color": "#7C3AED"
+        }
+      ]
     ]
   }
 }

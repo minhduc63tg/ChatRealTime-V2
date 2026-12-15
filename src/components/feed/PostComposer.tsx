@@ -26,13 +26,13 @@ interface PostComposerProps {
   onPost: (payload: {
     content?: string;
     mediaUrl?: string;
-    visibility: "public" | "private";
+    visibility: "public" | "friends" | "private";
   }) => Promise<void>;
   mode?: "create" | "edit";
   initialValue?: {
     content?: string;
     mediaUrl?: string;
-    visibility?: "public" | "private";
+    visibility?: "public" | "friends" | "private";
   };
 }
 
@@ -47,7 +47,7 @@ export function PostComposer({
   const { colors } = useAppTheme();
   const [content, setContent] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
   const [isPosting, setIsPosting] = useState(false);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
@@ -189,32 +189,27 @@ export function PostComposer({
                     {userName}
                   </Text>
                   <Text className="text-muted-foreground text-xs">
-                    {visibility === "public" ? "Công khai" : "Riêng tư"}
+                    {visibility === "public" ? "Công khai" : visibility === "friends" ? "Bạn bè" : "Riêng tư"}
                   </Text>
                 </View>
               </View>
 
               <View className="flex-row mb-3">
-                <TouchableOpacity
-                  className={`flex-1 rounded-xl py-2.5 items-center mr-2 ${visibility === "public" ? "bg-primary" : "bg-surface-secondary border border-border"}`}
-                  onPress={() => setVisibility("public")}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${visibility === "public" ? "text-white" : "text-foreground"}`}
+                {([
+                  { value: "public", label: "Công khai" },
+                  { value: "friends", label: "Bạn bè" },
+                  { value: "private", label: "Riêng tư" },
+                ] as const).map((option, index) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    className={`flex-1 rounded-xl py-2.5 items-center ${index > 0 ? "ml-2" : ""} ${visibility === option.value ? "bg-primary" : "bg-surface-secondary border border-border"}`}
+                    onPress={() => setVisibility(option.value)}
                   >
-                    Công khai
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className={`flex-1 rounded-xl py-2.5 items-center ml-2 ${visibility === "private" ? "bg-primary" : "bg-surface-secondary border border-border"}`}
-                  onPress={() => setVisibility("private")}
-                >
-                  <Text
-                    className={`text-xs font-semibold ${visibility === "private" ? "text-white" : "text-foreground"}`}
-                  >
-                    Riêng tư
-                  </Text>
-                </TouchableOpacity>
+                    <Text className={`text-xs font-semibold ${visibility === option.value ? "text-white" : "text-foreground"}`}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
 
               <View className="rounded-xl border border-border bg-surface-secondary px-4 py-3">

@@ -2,7 +2,7 @@ export type FeedPost = {
   id: string;
   content: string;
   mediaUrl?: string;
-  visibility: "public" | "private";
+  visibility: "public" | "friends" | "private";
   authorId: number;
   authorName: string;
   authorAvatar?: string | null;
@@ -29,5 +29,5 @@ export type FeedComment = {
 export type CreatePostPayload = {
   content?: string;
   mediaUrl?: string;
-  visibility?: "public" | "private";
+  visibility?: "public" | "friends" | "private";
 };

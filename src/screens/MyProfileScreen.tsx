@@ -176,7 +176,7 @@ export function MyProfileScreen({
             <View className="flex-row items-center justify-between mb-1">
               <Text className="text-xs text-primary font-semibold">
                 {new Date(item.createdAt).toLocaleDateString("vi-VN")} ·{" "}
-                {item.visibility === "private" ? "Riêng tư" : "Công khai"}
+                {item.visibility === "private" ? "Riêng tư" : item.visibility === "friends" ? "Bạn bè" : "Công khai"}
               </Text>
               <Icon name="forward" size={14} color={colors.mutedForeground} />
             </View>

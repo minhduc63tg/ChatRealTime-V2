@@ -101,10 +101,11 @@ function checkPresence(
         if (settled) return;
         settled = true;
         clearTimeout(fallback);
-        const data = resp as { userId?: number; online?: boolean };
+        // `reachable` (backend G0): gọi được kể cả khi người kia ẩn trạng thái hoạt động.
+        const data = resp as { userId?: number; online?: boolean; reachable?: boolean };
         resolve({
           userId: Number(data?.userId || userId),
-          online: Boolean(data?.online),
+          online: Boolean(data?.reachable ?? data?.online),
         });
       });
     } catch {

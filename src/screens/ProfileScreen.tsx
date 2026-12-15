@@ -389,7 +389,7 @@ export function ProfileScreen({
             {
               key: "privacyLastSeen" as const,
               label: "Hiển thị lần cuối hoạt động",
-              desc: "Người khác có thể thấy bạn hoạt động khi nào",
+              desc: "Bạn bè và người chung cuộc trò chuyện thấy bạn hoạt động khi nào. Tắt thì không ai thấy",
               value: privacyLastSeen,
             },
             {

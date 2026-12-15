@@ -134,7 +134,7 @@ export function PostCard({
           <View className="flex-row items-center mt-0.5">
             <Text className="text-muted-foreground text-xs">{formatTime(post.createdAt)}</Text>
             <Text className="text-muted-foreground text-xs mx-1">·</Text>
-            <Icon name={post.visibility === "public" ? "globe" : "lock"} size={12} color={colors.mutedForeground} />
+            <Icon name={post.visibility === "public" ? "globe" : post.visibility === "friends" ? "friends" : "lock"} size={12} color={colors.mutedForeground} />
           </View>
         </View>
         <IconButton icon="more" onPress={onMenu} accessibilityLabel="Tùy chọn bài viết" iconSize={20} color={colors.mutedForeground} size={36} />

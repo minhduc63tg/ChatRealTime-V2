@@ -346,7 +346,7 @@ function mapFeedPost(raw: any): FeedPost {
     id: toStringId(raw?.id ?? raw?._id),
     content: String(raw?.content || ""),
     mediaUrl: resolveAssetUrl(raw?.mediaUrl),
-    visibility: raw?.visibility === "private" ? "private" : "public",
+    visibility: raw?.visibility === "private" ? "private" : raw?.visibility === "friends" ? "friends" : "public",
     authorId: Number(raw?.authorId || owner?.userId || 0),
     authorName: String(raw?.authorName || owner?.displayName || "Người dùng"),
     authorAvatar: resolveAssetUrl(raw?.authorAvatar || owner?.avatarUrl) || null,
@@ -683,7 +683,7 @@ export const api = {
     payload: {
       content?: string;
       mediaUrl?: string;
-      visibility?: "public" | "private";
+      visibility?: "public" | "friends" | "private";
     },
   ) =>
     request<any>(
@@ -1149,6 +1149,19 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }).then((res) => res.settings),
+
+  // Push notification (expo-notifications)
+  registerPushToken: (token: string, platform: string) =>
+    request<{ registered: boolean }>("/api/social/push-tokens", {
+      method: "POST",
+      body: JSON.stringify({ token, platform }),
+    }),
+
+  unregisterPushToken: (token: string) =>
+    request<{ registered: boolean }>("/api/social/push-tokens", {
+      method: "DELETE",
+      body: JSON.stringify({ token }),
+    }),
 
   // Username (URL hồ sơ trên web /@username)
   checkUsername: (username: string) =>

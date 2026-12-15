@@ -26,6 +26,7 @@ import { api, authStore, getSocket, disconnectSocket } from "./src/lib";
 import type { AuthUser } from "./src/types";
 import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
 import { useUnreadCounts } from "./src/hooks/useUnreadCounts";
+import { onPushOpened, registerForPush, unregisterPush } from "./src/lib/push";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(appFonts);
@@ -132,6 +133,29 @@ function AppContent() {
     };
   }, [user]);
 
+  // Push: đăng ký token khi đã đăng nhập (mỗi lần mở app, để cập nhật token mới nhất).
+  useEffect(() => {
+    if (user) void registerForPush();
+  }, [user]);
+
+  // Bấm vào thông báo → mở đúng màn.
+  useEffect(() => {
+    if (!user) return;
+    return onPushOpened((target) => {
+      if (target.kind === "post") {
+        setFeedFocusPostId(target.postId);
+        setFeedOpenCommentsPostId(target.openComments ? target.postId : null);
+        setActiveTab("feed");
+      } else if (target.kind === "conversation") {
+        setActiveTab("messages");
+      } else if (target.kind === "friends") {
+        setActiveTab("friends");
+      } else {
+        setActiveTab("notifications");
+      }
+    });
+  }, [user]);
+
   const handleLogin = useCallback((loggedInUser: AuthUser) => {
     disconnectSocket();
     setUser(loggedInUser);
@@ -143,6 +167,8 @@ function AppContent() {
   }, []);
 
   const handleLogout = useCallback(async () => {
+    // Hủy push token trước khi xóa phiên (cần access token).
+    await unregisterPush();
     try {
       await api.logout();
     } catch {

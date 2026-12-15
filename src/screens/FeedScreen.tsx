@@ -380,7 +380,7 @@ export function FeedScreen({
   const handlePost = async (payload: {
     content?: string;
     mediaUrl?: string;
-    visibility: "public" | "private";
+    visibility: "public" | "friends" | "private";
   }) => {
     try {
       if (composerMode === "edit" && editingPost) {

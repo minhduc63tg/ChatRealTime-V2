@@ -95,6 +95,8 @@ export function MessageBubble({
       postAuthor: String(meta.postAuthor || "").trim(),
       postContent: String(meta.postContent || "").trim(),
       postMediaUrl: String(meta.postMediaUrl || "").trim(),
+      // Backend (G0) không gửi nội dung bài bạn bè/riêng tư vào chat.
+      restricted: Boolean(meta.restricted),
     };
   }, [message.meta, message.type]);
 
@@ -271,12 +273,12 @@ export function MessageBubble({
                   Tác giả: {sharedPostMeta.postAuthor}
                 </Text>
               ) : null}
-              {sharedPostMeta.postContent ? (
+              {sharedPostMeta.postContent || sharedPostMeta.restricted ? (
                 <Text
                   className={`text-xs ${isMe ? "text-white/90" : "text-foreground"}`}
                   numberOfLines={3}
                 >
-                  {sharedPostMeta.postContent}
+                  {sharedPostMeta.restricted ? "🔒 Bài viết giới hạn người xem" : sharedPostMeta.postContent}
                 </Text>
               ) : null}
               <Text className={`text-[10px] mt-1 ${isMe ? "text-white/75" : "text-primary"}`}>
