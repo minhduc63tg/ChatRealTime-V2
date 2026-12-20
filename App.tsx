@@ -23,11 +23,12 @@ import { AdminScreen } from "./src/screens/admin/AdminScreen";
 import { ModeratorScreen } from "./src/screens/moderator/ModeratorScreen";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { Loading } from "./src/components/common/Loading";
-import { api, authStore, getSocket, disconnectSocket } from "./src/lib";
+import { authStore, getSocket } from "./src/lib";
 import type { AuthUser } from "./src/types";
 import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
 import { useUnreadCounts } from "./src/hooks/useUnreadCounts";
-import { onPushOpened, registerForPush, unregisterPush } from "./src/lib/push";
+import { onPushOpened, registerForPush } from "./src/lib/push";
+import { SessionProvider, useSession } from "./src/providers/SessionProvider";
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(appFonts);
@@ -35,7 +36,9 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         {/* Lỗi tải font vẫn cho vào app (dùng font hệ thống) thay vì treo màn chờ. */}
-        {fontsLoaded || fontError ? <AppContent /> : <BootScreen />}
+        <SessionProvider>
+          {fontsLoaded || fontError ? <AppContent /> : <BootScreen />}
+        </SessionProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -52,7 +55,7 @@ function BootScreen() {
 }
 
 function AppContent() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const { user, isRestoring, setUser, login, logout } = useSession();
   const [activeTab, setActiveTab] = useState("feed");
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
@@ -80,26 +83,8 @@ function AppContent() {
   const [askReturnTab, setAskReturnTab] = useState("profile");
   const [aiReturnTab, setAiReturnTab] = useState("feed");
   const [searchInitialQuery, setSearchInitialQuery] = useState<string | undefined>(undefined);
-  const [isRestoring, setIsRestoring] = useState(true);
   // Số chưa đọc cho badge thanh tab; tải lại mỗi khi đổi tab (ví dụ sau khi đọc tin).
   const unread = useUnreadCounts(Boolean(user), activeTab);
-
-  useEffect(() => {
-    authStore.hydrate().then(() => {
-      const tokens = authStore.getTokens();
-      if (tokens?.accessToken) {
-        api
-          .me()
-          .then((me) => setUser(me))
-          .catch(() => {
-            void authStore.clear();
-            disconnectSocket();
-            setUser(null);
-          });
-      }
-      setIsRestoring(false);
-    });
-  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -161,29 +146,13 @@ function AppContent() {
     });
   }, [user]);
 
-  const handleLogin = useCallback((loggedInUser: AuthUser) => {
-    disconnectSocket();
-    setUser(loggedInUser);
-    setActiveTab("feed");
-    const token = authStore.getTokens()?.accessToken;
-    if (token) {
-      getSocket(token, () => console.log("Socket connected"));
-    }
-  }, []);
-
-  const handleLogout = useCallback(async () => {
-    // Hủy push token trước khi xóa phiên (cần access token).
-    await unregisterPush();
-    try {
-      await api.logout();
-    } catch {
-      /* ignore */
-    }
-    authStore.clear();
-    disconnectSocket();
-    setUser(null);
-    setActiveTab("feed");
-  }, []);
+  const handleLogin = useCallback(
+    (loggedInUser: AuthUser) => {
+      login(loggedInUser);
+      setActiveTab("feed");
+    },
+    [login],
+  );
 
   const openPostInFeed = useCallback(
     (postId: string, options?: { openComments?: boolean }) => {
@@ -265,7 +234,7 @@ function AppContent() {
         return (
           <FeedScreen
             user={user}
-            onLogout={handleLogout}
+            onLogout={logout}
             onOpenAIChat={() => openAIChat("feed")}
             onOpenNotifications={() => handleTabChange("notifications")}
             notificationCount={unread.notifications}
@@ -351,7 +320,7 @@ function AppContent() {
         return (
           <ProfileScreen
             user={user}
-            onLogout={handleLogout}
+            onLogout={logout}
             onUserUpdated={(nextUser) => setUser(nextUser)}
             onBack={() => setActiveTab("profile")}
           />
@@ -364,7 +333,7 @@ function AppContent() {
         return (
           <FeedScreen
             user={user}
-            onLogout={handleLogout}
+            onLogout={logout}
             onOpenAIChat={() => openAIChat("feed")}
             focusPostId={feedFocusPostId}
             openCommentsPostId={feedOpenCommentsPostId}
