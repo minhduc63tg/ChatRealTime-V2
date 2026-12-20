@@ -1,7 +1,8 @@
 export { AskInboxScreen } from './AskInboxScreen';
 export { AuthScreen } from './AuthScreen';
 export { FeedScreen } from './FeedScreen';
-export { MessagesScreen } from './MessagesScreen';
+export { ConversationListScreen } from './ConversationListScreen';
+export { ConversationScreen } from './ConversationScreen';
 export { NotificationsScreen } from './NotificationsScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { SearchScreen } from './SearchScreen';

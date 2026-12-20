@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   View,
   TouchableWithoutFeedback,
   Keyboard,
@@ -11,7 +12,8 @@ import "./src/global.css";
 import { AskInboxScreen } from "./src/screens/AskInboxScreen";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { FeedScreen } from "./src/screens/FeedScreen";
-import { MessagesScreen } from "./src/screens/MessagesScreen";
+import { ConversationListScreen } from "./src/screens/ConversationListScreen";
+import { ConversationScreen } from "./src/screens/ConversationScreen";
 import { NotificationsScreen } from "./src/screens/NotificationsScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { UserProfileScreen } from "./src/screens/UserProfileScreen";
@@ -23,6 +25,7 @@ import { AdminScreen } from "./src/screens/admin/AdminScreen";
 import { ModeratorScreen } from "./src/screens/moderator/ModeratorScreen";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { Loading } from "./src/components/common/Loading";
+import { api } from "./src/lib";
 import type { AuthUser } from "./src/types";
 import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
 import { useUnreadCounts } from "./src/hooks/useUnreadCounts";
@@ -61,10 +64,7 @@ function AppContent() {
   const [feedOpenCommentsPostId, setFeedOpenCommentsPostId] = useState<
     string | null
   >(null);
-  const [messageTarget, setMessageTarget] = useState<{
-    userId: number;
-    routeKey: number;
-  } | null>(null);
+  const [openConversationId, setOpenConversationId] = useState<string | null>(null);
   const [profileRoute, setProfileRoute] = useState<{
     userId: number;
     returnTab: string;
@@ -89,6 +89,7 @@ function AppContent() {
         setFeedOpenCommentsPostId(target.openComments ? target.postId : null);
         setActiveTab("feed");
       } else if (target.kind === "conversation") {
+        setOpenConversationId(target.conversationId);
         setActiveTab("messages");
       } else if (target.kind === "friends") {
         setActiveTab("friends");
@@ -104,6 +105,7 @@ function AppContent() {
   const handleLogin = useCallback(
     (loggedInUser: AuthUser) => {
       login(loggedInUser);
+      setOpenConversationId(null);
       setActiveTab("feed");
     },
     [login],
@@ -123,15 +125,19 @@ function AppContent() {
     setFeedOpenCommentsPostId(null);
   }, []);
 
-  const openDirectMessage = useCallback((userId: number) => {
-    setMessageTarget({ userId, routeKey: Date.now() });
+  const openDirectMessage = useCallback(async (userId: number) => {
     setProfileRoute(null);
+    setOpenConversationId(null);
     setActiveTab("messages");
+    try {
+      const res = await api.createDirectConversation(userId);
+      setOpenConversationId(res.conversation.id);
+    } catch (err) {
+      Alert.alert("Không thể tạo hội thoại", err instanceof Error ? err.message : "Vui lòng thử lại");
+    }
   }, []);
 
-  const handleMessageRouteConsumed = useCallback(() => {
-    setMessageTarget(null);
-  }, []);
+  const closeConversation = useCallback(() => setOpenConversationId(null), []);
 
   const openUserProfile = useCallback(
     (userId: number) => {
@@ -154,7 +160,7 @@ function AppContent() {
 
   const handleTabChange = useCallback((tab: string) => {
     setProfileRoute(null);
-    setMessageTarget(null);
+    setOpenConversationId(null);
     setActiveTab(tab);
   }, []);
 
@@ -210,15 +216,17 @@ function AppContent() {
           />
         );
       case "messages":
-        return (
-          <MessagesScreen
+        return openConversationId ? (
+          <ConversationScreen
+            key={openConversationId}
             user={user}
-            initialDirectUserId={messageTarget?.userId}
-            initialDirectRouteKey={messageTarget?.routeKey}
-            onInitialDirectHandled={handleMessageRouteConsumed}
+            conversationId={openConversationId}
+            onBack={closeConversation}
             onOpenUserProfile={openUserProfile}
             onOpenPost={openPostInFeed}
           />
+        ) : (
+          <ConversationListScreen user={user} onOpenConversation={setOpenConversationId} />
         );
       case "friends":
         return (
@@ -292,7 +300,7 @@ function AppContent() {
     }
   };
 
-  const hideNavigator = activeTab === "ai-chat";
+  const hideNavigator = activeTab === "ai-chat" || (activeTab === "messages" && Boolean(openConversationId));
 
   return (
     <CallProvider user={user}>

@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  RefreshControl,
   ScrollView,
   Share,
   TouchableOpacity,
@@ -20,10 +19,8 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Buffer } from "buffer";
 import { Icon } from "../components/common/Icon";
-import { ConversationItem } from "../components/chat/ConversationItem";
 import { MessageBubble } from "../components/chat/MessageBubble";
 import { MessageInput } from "../components/chat/MessageInput";
-import { EmptyState } from "../components/common/EmptyState";
 import { TopBar } from "../components/common/TopBar";
 import { IconButton } from "../components/common/IconButton";
 import { SearchBar } from "../components/search/SearchBar";
@@ -32,9 +29,8 @@ import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser, Conversation, Message } from "../types";
 import { MediaGalleryModal } from "../components/chat/MediaGalleryModal";
 import { useCall } from "../providers/CallProvider";
-import { ComposeConversationModal } from "./messages/components";
-import { useConversationCompose } from "./messages/hooks";
-import type { MessagesScreenProps } from "./messages/types";
+import { resolveConvDisplayName } from "./messages/helpers";
+import type { ConversationScreenProps } from "./messages/types";
 
 const DEFAULT_API_URL = "http://10.0.2.2:5000";
 const MESSAGE_PAGE_SIZE = 30;
@@ -116,26 +112,6 @@ async function ensureBase64Data(
   return Buffer.from(arr).toString("base64");
 }
 
-function resolveConvDisplayName(
-  conv: Conversation | null | undefined,
-  currentUserId: number,
-): string {
-  if (!conv) return "Tin nhắn";
-  if (conv.isGroup) return conv.name || "Nhóm chat";
-
-  const peer = (conv.members || []).find(
-    (m) => Number(m.userId) !== Number(currentUserId),
-  );
-  if (peer?.fullName) return peer.fullName;
-
-  const peerP = (conv.participants || []).find(
-    (p) => Number(p.userId) !== Number(currentUserId),
-  );
-  if (peerP?.name) return peerP.name;
-
-  return conv.name || "Cuộc trò chuyện";
-}
-
 function resolveDirectPeerUserId(
   conversation: Conversation | null | undefined,
   currentUserId: number,
@@ -162,27 +138,21 @@ function resolveDirectPeerUserId(
   return null;
 }
 
-export function MessagesScreen({
+export function ConversationScreen({
   user,
-  mode = "all",
-  initialDirectUserId,
-  initialDirectRouteKey,
-  onInitialDirectHandled,
+  conversationId,
+  onBack,
   onOpenUserProfile,
   onOpenPost,
-}: MessagesScreenProps) {
+}: ConversationScreenProps) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = 56 + Math.max(insets.bottom, 4);
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [selectedConv, setSelectedConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
-  const [conversationKeyword, setConversationKeyword] = useState("");
   const [showConversationMenu, setShowConversationMenu] = useState(false);
   const [showMembersModal, setShowMembersModal] = useState(false);
   const [conversationDetail, setConversationDetail] = useState<Conversation | null>(null);
@@ -221,7 +191,6 @@ export function MessagesScreen({
   const socketRef = useRef<ReturnType<typeof getSocket> | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
   const activeJoinedConversationIdsRef = useRef<string[]>([]);
-  const createdConversationIdsRef = useRef<Set<string>>(new Set());
   const conversationsRef = useRef<Conversation[]>([]);
   const handledMessageEventRef = useRef<Set<string>>(new Set());
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
@@ -229,29 +198,6 @@ export function MessagesScreen({
   const loadingOlderRef = useRef(false);
   // Bật khi vừa chèn tin cũ lên đầu danh sách → không tự cuộn xuống cuối.
   const skipAutoScrollRef = useRef(false);
-
-  const filteredConversations = useMemo(() => {
-    const q = conversationKeyword.trim().toLowerCase();
-    if (!q) return conversations;
-
-    return conversations.filter((item) => {
-      const name = String(item.name || "").toLowerCase();
-      const participants = (item.participants || [])
-        .map((p) => String(p.name || "").toLowerCase())
-        .join(" ");
-
-      return (
-        name.includes(q) ||
-        participants.includes(q) ||
-        (item.isGroup && "nhom group".includes(q))
-      );
-    });
-  }, [conversations, conversationKeyword]);
-
-  const conversationsForView = useMemo(() => {
-    if (mode !== "groups") return filteredConversations;
-    return filteredConversations.filter((item) => item.isGroup);
-  }, [filteredConversations, mode]);
 
   useEffect(() => {
     conversationsRef.current = conversations;
@@ -270,17 +216,14 @@ export function MessagesScreen({
         const hasLastMessage = Boolean(String(item.lastMessage || "").trim());
         const hasUnread = Number(item.unreadCount || 0) > 0;
         const isNamedGroup = Boolean(item.isGroup && String(item.name || "").trim());
-        const wasCreatedLocally = createdConversationIdsRef.current.has(item.id);
-        return hasLastMessage || hasUnread || isNamedGroup || wasCreatedLocally;
+        // Hội thoại đang mở vẫn có trong danh sách chuyển tiếp dù chưa có tin nhắn.
+        return hasLastMessage || hasUnread || isNamedGroup || item.id === conversationId;
       });
       setConversations(normalized);
     } catch {
       /* silent */
-    } finally {
-      setIsLoading(false);
-      setRefreshing(false);
     }
-  }, []);
+  }, [conversationId]);
 
   const loadMessages = useCallback(async (convId: string) => {
     try {
@@ -324,35 +267,6 @@ export function MessagesScreen({
   useEffect(() => {
     void loadConversations();
   }, [loadConversations]);
-
-  const upsertConversation = useCallback((conversation: Conversation) => {
-    createdConversationIdsRef.current.add(conversation.id);
-    setConversations((prev) => {
-      const found = prev.find((item) => item.id === conversation.id);
-      if (!found) return [conversation, ...prev];
-      return prev.map((item) =>
-        item.id === conversation.id ? conversation : item,
-      );
-    });
-  }, []);
-
-  const openConversation = useCallback(
-    async (conversation: Conversation) => {
-      createdConversationIdsRef.current.add(conversation.id);
-      setSelectedConv(conversation);
-      setAiSuggestions([]);
-      setConversations((prev) =>
-        prev.map((item) =>
-          item.id === conversation.id ? { ...item, unreadCount: 0 } : item,
-        ),
-      );
-      await loadMessages(conversation.id);
-      scrollMessagesToEnd(false);
-      // Đánh dấu đã đọc trên server (reset unread thật + báo "đã xem" cho thành viên khác).
-      void api.markConversationRead(conversation.id).catch(() => undefined);
-    },
-    [loadMessages, scrollMessagesToEnd],
-  );
 
   const loadConversationDetail = useCallback(async (conversationId: string) => {
     setIsLoadingConversationDetail(true);
@@ -594,9 +508,7 @@ export function MessagesScreen({
         payload?.action === "removed" &&
         Number(payload?.userId) === Number(user.id);
       if (removedMe && convId === activeConversationIdRef.current) {
-        setSelectedConv(null);
-        setConversationDetail(null);
-        setMessages([]);
+        onBack();
       } else if (convId === activeConversationIdRef.current) {
         void loadConversationDetail(convId);
       }
@@ -641,7 +553,7 @@ export function MessagesScreen({
     loadConversationDetail,
     loadConversations,
     markMessageEventHandled,
-    openConversation,
+    onBack,
     scrollMessagesToEnd,
     user.id,
   ]);
@@ -651,7 +563,7 @@ export function MessagesScreen({
     if (!socket) return;
 
     const previousRoomIds = activeJoinedConversationIdsRef.current;
-    const nextId = selectedConv?.id || null;
+    const nextId = conversationId;
     const nextRoomIds: string[] = [];
 
     if (nextId) {
@@ -692,17 +604,42 @@ export function MessagesScreen({
 
     activeJoinedConversationIdsRef.current = uniqueNextRoomIds;
     activeConversationIdRef.current = nextId;
-  }, [selectedConv, user.id]);
+  }, [conversationId, conversations, selectedConv, user.id]);
 
+  // Mở hội thoại theo conversationId: tải tin nhắn và chi tiết song song.
   useEffect(() => {
-    if (!selectedConv?.id) {
-      setConversationDetail(null);
-      setShowConversationMenu(false);
-      setShowMembersModal(false);
-      return;
-    }
-    void loadConversationDetail(selectedConv.id);
-  }, [loadConversationDetail, selectedConv?.id]);
+    let cancelled = false;
+    void loadMessages(conversationId).then(() => {
+      // Đánh dấu đã đọc trên server (reset unread + báo "đã xem" cho thành viên khác).
+      void api.markConversationRead(conversationId).catch(() => undefined);
+    });
+    void api
+      .getConversationDetail(conversationId)
+      .then((res) => {
+        if (cancelled) return;
+        setSelectedConv(res.conversation);
+        setConversationDetail(res.conversation);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        Alert.alert("Không mở được cuộc trò chuyện", err instanceof Error ? err.message : "Vui lòng thử lại");
+        onBack();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [conversationId, loadMessages, onBack]);
+
+  // Đóng màn hội thoại → rời các phòng socket đã vào.
+  useEffect(
+    () => () => {
+      activeJoinedConversationIdsRef.current.forEach((roomId) => {
+        socketRef.current?.emit("leave-conversation", roomId);
+      });
+      activeJoinedConversationIdsRef.current = [];
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!selectedConv?.id) return;
@@ -742,32 +679,6 @@ export function MessagesScreen({
     const t = setTimeout(() => scrollMessagesToEnd(false), 80);
     return () => clearTimeout(t);
   }, [isKeyboardVisible, scrollMessagesToEnd, selectedConv]);
-
-  const {
-    showComposeModal,
-    composeMode,
-    composeKeyword,
-    searchUsers,
-    groupName,
-    groupMemberIds,
-    filteredFriends,
-    isSearchingUsers,
-    isSubmittingCompose,
-    setComposeMode,
-    setComposeKeyword,
-    setGroupName,
-    openCompose,
-    closeCompose,
-    toggleGroupMember,
-    handleCreateDirect,
-    handleCreateGroup,
-  } = useConversationCompose({
-    upsertConversation,
-    openConversation,
-    initialDirectUserId,
-    initialDirectRouteKey,
-    onInitialDirectHandled,
-  });
 
   const handleMessageTextChange = useCallback(
     (text: string) => {
@@ -1321,10 +1232,7 @@ export function MessagesScreen({
           try {
             await api.leaveGroupConversation(selectedConv.id);
             setShowConversationMenu(false);
-            setSelectedConv(null);
-            setConversationDetail(null);
-            setMessages([]);
-            void loadConversations();
+            onBack();
           } catch (err) {
             Alert.alert(
               "Không thể rời nhóm",
@@ -1353,10 +1261,7 @@ export function MessagesScreen({
             try {
               await api.dissolveGroupConversation(selectedConv.id);
               setShowConversationMenu(false);
-              setSelectedConv(null);
-              setConversationDetail(null);
-              setMessages([]);
-              void loadConversations();
+              onBack();
             } catch (err) {
               Alert.alert(
                 "Không thể giải tán nhóm",
@@ -1767,26 +1672,11 @@ export function MessagesScreen({
   return (
     <View className="flex-1 bg-background">
       <TopBar
-        variant={selectedConv ? "default" : "large"}
-        title={
-          selectedConv
-            ? resolveConvDisplayName(selectedConv, user.id)
-            : mode === "groups"
-              ? "Nhóm chat"
-              : "Tin nhắn"
-        }
+        title={selectedConv ? resolveConvDisplayName(selectedConv, user.id) : "Tin nhắn"}
         subtitle={selectedConv && peerIsTyping ? "Đang soạn tin..." : undefined}
-        onBack={selectedConv ? () => setSelectedConv(null) : undefined}
+        onBack={onBack}
         rightAction={
-          !selectedConv ? (
-            <IconButton
-              icon="friends"
-              variant="soft"
-              onPress={() => openCompose("group")}
-              accessibilityLabel="Tạo nhóm chat"
-              iconSize={20}
-            />
-          ) : (
+          selectedConv ? (
             <View className="flex-row items-center">
               <IconButton
                 icon="search"
@@ -1833,7 +1723,7 @@ export function MessagesScreen({
                 onPress={() => setShowConversationMenu(true)}
               />
             </View>
-          )
+          ) : null
         }
       />
 
@@ -1905,62 +1795,9 @@ export function MessagesScreen({
       })()}
 
       {!selectedConv ? (
-        <>
-          <SearchBar
-            value={conversationKeyword}
-            onChangeText={setConversationKeyword}
-            placeholder={
-              mode === "groups"
-                ? "Tìm nhóm trò chuyện..."
-                : "Tìm cuộc trò chuyện hoặc nhóm..."
-            }
-          />
-
-          <FlatList
-            data={conversationsForView}
-            keyExtractor={(item) => String(item.id)}
-            renderItem={({ item }) => (
-              <ConversationItem
-                conversation={item}
-                displayName={resolveConvDisplayName(item, user.id)}
-                onPress={() => {
-                  void openConversation(item);
-                }}
-              />
-            )}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={() => {
-                  setRefreshing(true);
-                  void loadConversations();
-                }}
-                tintColor={colors.primary}
-              />
-            }
-            ListEmptyComponent={
-              !isLoading ? (
-                <EmptyState
-                  icon="chat"
-                  title={
-                    conversationKeyword.trim().length
-                      ? "Không tìm thấy cuộc trò chuyện phù hợp"
-                      : mode === "groups"
-                        ? "Chưa có nhóm nào"
-                        : "Chưa có cuộc trò chuyện nào"
-                  }
-                  subtitle={
-                    conversationKeyword.trim().length
-                      ? "Thử từ khóa khác để tìm nhóm hoặc bạn bè"
-                      : mode === "groups"
-                        ? "Tạo nhóm để bắt đầu chat theo nhóm"
-                        : "Bắt đầu trò chuyện với bạn bè!"
-                  }
-                />
-              ) : null
-            }
-          />
-        </>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={colors.primary} />
+        </View>
       ) : (
         <KeyboardAvoidingView
           className="flex-1"
@@ -2042,7 +1879,7 @@ export function MessagesScreen({
           />
           <View
             style={{
-              marginBottom: isKeyboardVisible ? 8 : tabBarHeight,
+              marginBottom: isKeyboardVisible ? 8 : Math.max(insets.bottom, 4),
             }}
           >
             {aiSuggestions.length > 0 && (
@@ -2179,29 +2016,6 @@ export function MessagesScreen({
           </View>
         </KeyboardAvoidingView>
       )}
-
-      <ComposeConversationModal
-        visible={showComposeModal}
-        composeMode={composeMode}
-        composeKeyword={composeKeyword}
-        searchUsers={searchUsers}
-        filteredFriends={filteredFriends}
-        groupName={groupName}
-        groupMemberIds={groupMemberIds}
-        isSearchingUsers={isSearchingUsers}
-        isSubmittingCompose={isSubmittingCompose}
-        onClose={closeCompose}
-        onChangeComposeMode={setComposeMode}
-        onChangeComposeKeyword={setComposeKeyword}
-        onChangeGroupName={setGroupName}
-        onToggleGroupMember={toggleGroupMember}
-        onCreateDirect={(targetUserId) => {
-          void handleCreateDirect(targetUserId);
-        }}
-        onCreateGroup={() => {
-          void handleCreateGroup();
-        }}
-      />
 
       {/* Media Gallery */}
       <MediaGalleryModal

@@ -8,12 +8,10 @@ export type FriendCandidate = {
   requestedByMe?: boolean;
 };
 
-export interface MessagesScreenProps {
+export interface ConversationScreenProps {
   user: AuthUser;
-  mode?: "all" | "groups";
-  initialDirectUserId?: number;
-  initialDirectRouteKey?: number;
-  onInitialDirectHandled?: () => void;
+  conversationId: string;
+  onBack: () => void;
   onOpenUserProfile?: (userId: number) => void;
   onOpenPost?: (postId: string) => void;
 }

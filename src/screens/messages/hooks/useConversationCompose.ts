@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { api } from "../../../lib/api";
 import type { AuthUser, Conversation } from "../../../types";
@@ -7,17 +7,11 @@ import type { FriendCandidate } from "../types";
 interface UseConversationComposeArgs {
   upsertConversation: (conversation: Conversation) => void;
   openConversation: (conversation: Conversation) => Promise<void>;
-  initialDirectUserId?: number;
-  initialDirectRouteKey?: number;
-  onInitialDirectHandled?: () => void;
 }
 
 export function useConversationCompose({
   upsertConversation,
   openConversation,
-  initialDirectUserId,
-  initialDirectRouteKey,
-  onInitialDirectHandled,
 }: UseConversationComposeArgs) {
   const [showComposeModal, setShowComposeModal] = useState(false);
   const [composeMode, setComposeMode] = useState<"direct" | "group">("direct");
@@ -28,7 +22,6 @@ export function useConversationCompose({
   const [groupMemberIds, setGroupMemberIds] = useState<number[]>([]);
   const [isSearchingUsers, setIsSearchingUsers] = useState(false);
   const [isSubmittingCompose, setIsSubmittingCompose] = useState(false);
-  const handledInitialDirectKey = useRef<number | undefined>(undefined);
 
   const acceptedFriends = useMemo(
     () =>
@@ -124,15 +117,13 @@ export function useConversationCompose({
   }, [showComposeModal, composeMode, composeKeyword]);
 
   const handleCreateDirect = useCallback(
-    async (targetUserId: number, options?: { closeCompose?: boolean }) => {
+    async (targetUserId: number) => {
       setIsSubmittingCompose(true);
       try {
         const res = await api.createDirectConversation(targetUserId);
         upsertConversation(res.conversation);
         await openConversation(res.conversation);
-        if (options?.closeCompose !== false) {
-          closeCompose();
-        }
+        closeCompose();
       } catch (err) {
         Alert.alert(
           "Không thể tạo hội thoại",
@@ -144,21 +135,6 @@ export function useConversationCompose({
     },
     [closeCompose, openConversation, upsertConversation],
   );
-
-  useEffect(() => {
-    if (!initialDirectUserId || !initialDirectRouteKey) return;
-    if (handledInitialDirectKey.current === initialDirectRouteKey) return;
-
-    handledInitialDirectKey.current = initialDirectRouteKey;
-    void handleCreateDirect(initialDirectUserId, { closeCompose: false }).finally(
-      () => onInitialDirectHandled?.(),
-    );
-  }, [
-    handleCreateDirect,
-    initialDirectRouteKey,
-    initialDirectUserId,
-    onInitialDirectHandled,
-  ]);
 
   const toggleGroupMember = useCallback((userId: number) => {
     setGroupMemberIds((prev) =>

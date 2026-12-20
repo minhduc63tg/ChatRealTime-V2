@@ -20,10 +20,10 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 | Bước | Nội dung | Trạng thái |
 |------|----------|------------|
 | 0.1 | Tạo nhánh, cài `expo-router`, `react-native-screens`, `expo-linking`, `react-native-gesture-handler` | ✅ |
-| 0.2 | Commit mốc: thư viện và tài liệu | ⬜ bạn commit |
+| 0.2 | Commit mốc: thư viện và tài liệu | ✅ |
 | 1.1 | Tách `SessionProvider` | ✅ |
-| 1.2 | Đưa cuộc gọi lên `CallProvider` | ✅ code xong, chờ thử |
-| 1.3 | Tách danh sách và hội thoại | ⬜ |
+| 1.2 | Đưa cuộc gọi lên `CallProvider` | ✅ |
+| 1.3 | Tách danh sách và hội thoại | ✅ code xong, chờ thử |
 | 2.1 | Chuyển sang `app/` | ⬜ |
 | 2.2 | Route bài viết | ⬜ |
 | 2.3 | Tải lại dữ liệu khi quay về màn | ⬜ |
@@ -83,6 +83,7 @@ app/
 - Số chưa đọc: một provider dùng chung cho thanh tab và chuông.
 - `package.json`: `main` → `expo-router/entry`. `app.json`: thêm `"scheme": "zchat"` (plugin đã có).
 - Xoá `App.tsx`.
+- Rời hoặc giải tán nhóm có thể gọi `onBack` hai lần (nút bấm và socket `conversation:members`). Với state thì vô hại, với `router.back` thì phải chặn để không lùi hai màn.
 - **Cần build lại dev client** (có native module mới).
 - **Thử:** đi qua mọi màn; Back Android và vuốt iOS; đổi tab rồi quay lại còn giữ vị trí cuộn; tài khoản `admin`/`moderator` thấy đúng tab.
 
