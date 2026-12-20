@@ -74,6 +74,7 @@ export type PushTarget =
   | { kind: "post"; postId: string; openComments: boolean }
   | { kind: "conversation"; conversationId: string }
   | { kind: "friends" }
+  | { kind: "ask" }
   | { kind: "notifications" };
 
 /** Từ dữ liệu push → màn cần mở. */
@@ -82,6 +83,7 @@ export function targetFromPushData(data: Record<string, any> | undefined | null)
   if (data?.postId) return { kind: "post", postId: String(data.postId), openComments: type === "comment" };
   if (data?.conversationId) return { kind: "conversation", conversationId: String(data.conversationId) };
   if (type.startsWith("friend")) return { kind: "friends" };
+  if (type === "ask_question") return { kind: "ask" };
   return { kind: "notifications" };
 }
 

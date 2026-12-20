@@ -21,6 +21,7 @@ import { Card } from "../components/common/Card";
 import { Input } from "../components/common/Input";
 import { Button } from "../components/common/Button";
 import { Avatar } from "../components/common/Avatar";
+import { BioEditCard } from "../components/profile/BioEditCard";
 import { api } from "../lib/api";
 import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser } from "../types";
@@ -378,6 +379,8 @@ export function ProfileScreen({
             disabled={!username.trim() || username.trim().toLowerCase() === (user.username || "")}
           />
         </Card>
+
+        <BioEditCard dateOfBirth={user.dateOfBirth} />
 
         <Card style={{ marginBottom: 12 }}>
           <View className="flex-row items-center justify-between mb-3">

@@ -26,6 +26,8 @@ function visualFor(type: string | undefined, colors: ThemeColors): { icon: IconN
       return { icon: "friends", color: colors.success, bg: "bg-success-soft" };
     case "call_missed":
       return { icon: "call", color: colors.danger, bg: "bg-danger-soft" };
+    case "ask_question":
+      return { icon: "ask", color: colors.primary, bg: "bg-primary-soft" };
     case "moderation":
       return { icon: "admin", color: colors.warning, bg: "bg-warning-soft" };
     default:

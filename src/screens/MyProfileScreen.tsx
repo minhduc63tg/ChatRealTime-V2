@@ -17,6 +17,7 @@ import type { AuthUser, FeedPost } from "../types";
 interface MyProfileScreenProps {
   user: AuthUser;
   onOpenSettings: () => void;
+  onOpenAsk: () => void;
   onOpenPost?: (postId: string, options?: { openComments?: boolean }) => void;
 }
 
@@ -38,6 +39,7 @@ function normalizeSharedContent(post: FeedPost) {
 export function MyProfileScreen({
   user,
   onOpenSettings,
+  onOpenAsk,
   onOpenPost,
 }: MyProfileScreenProps) {
   const { colors } = useAppTheme();
@@ -147,6 +149,8 @@ export function MyProfileScreen({
 
                 <View className="self-stretch mt-5">
                   <Button title="Chỉnh sửa hồ sơ" variant="soft" leftIcon="edit" onPress={onOpenSettings} size="sm" />
+                  <View className="h-2" />
+                  <Button title="Hỏi ẩn danh" variant="secondary" leftIcon="ask" onPress={onOpenAsk} size="sm" />
                 </View>
               </View>
             </Card>

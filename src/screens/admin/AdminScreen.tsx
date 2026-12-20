@@ -57,6 +57,7 @@ const TYPE_LABEL: Record<string, string> = {
   user:    "Tài khoản",
   comment: "Bình luận",
   message: "Tin nhắn",
+  question: "Câu hỏi ẩn danh",
 };
 
 const ROLE_LABEL: Record<string, string> = {

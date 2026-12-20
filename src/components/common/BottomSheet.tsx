@@ -97,7 +97,8 @@ export function ActionSheet({ actions, onClose, ...sheet }: ActionSheetProps) {
               disabled={action.disabled}
               onPress={() => {
                 onClose();
-                action.onPress();
+                // Chờ tấm trượt đóng xong (200ms): trên iOS, Alert/Modal mở khi Modal cũ đang đóng sẽ bị tắt theo.
+                setTimeout(action.onPress, 280);
               }}
               accessibilityRole="button"
               style={({ pressed }) => ({ opacity: action.disabled ? 0.45 : pressed ? 0.6 : 1 })}

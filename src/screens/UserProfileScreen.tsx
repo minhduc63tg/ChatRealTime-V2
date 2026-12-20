@@ -12,8 +12,10 @@ import { Avatar } from "../components/common/Avatar";
 import { Button } from "../components/common/Button";
 import { Card } from "../components/common/Card";
 import { TopBar } from "../components/common/TopBar";
+import { AskBox } from "../components/profile/AskBox";
+import { ProfileExtrasView } from "../components/profile/ProfileExtrasView";
 import { api } from "../lib/api";
-import type { AuthUser, FeedPost } from "../types";
+import type { AuthUser, FeedPost, ProfileExtras } from "../types";
 
 type RelationshipStatus =
   | "self"
@@ -39,6 +41,7 @@ export function UserProfileScreen({
 }: UserProfileScreenProps) {
   const { colors } = useAppTheme();
   const [profile, setProfile] = useState<AuthUser | null>(null);
+  const [extras, setExtras] = useState<ProfileExtras | null>(null);
   const [relationship, setRelationship] = useState<RelationshipStatus>("none");
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,6 +60,7 @@ export function UserProfileScreen({
         api.listUserPosts(userId),
       ]);
       setProfile(profileRes.user);
+      setExtras(profileRes.extras);
       setRelationship(profileRes.relationship.status);
       setPosts(postsRes.posts || []);
     } catch (err) {
@@ -227,6 +231,7 @@ export function UserProfileScreen({
       <FlatList
         data={posts}
         keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ padding: 16 }}>
             <Card>
@@ -261,6 +266,7 @@ export function UserProfileScreen({
                 <View className="mt-3 px-3 py-1 rounded-full bg-surface-secondary border border-border">
                   <Text className="text-xs font-semibold text-primary">{relationshipLabel}</Text>
                 </View>
+                {extras ? <ProfileExtrasView extras={extras} /> : null}
               </View>
 
               <View className="mt-4 gap-2">
@@ -328,6 +334,10 @@ export function UserProfileScreen({
                 ) : null}
               </View>
             </Card>
+
+            {extras?.acceptsQuestions && profile.username && relationship !== "self" ? (
+              <AskBox username={profile.username} displayName={profile.fullName} theme={extras.profileTheme} />
+            ) : null}
 
             {status ? (
               <View className="mt-3 rounded-xl px-4 py-3 border border-border bg-surface-secondary">

@@ -12,9 +12,10 @@ import type { Notification } from "../types";
 
 interface NotificationsScreenProps {
   onOpenPost?: (postId: string, options?: { openComments?: boolean }) => void;
+  onOpenAsk?: () => void;
 }
 
-export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
+export function NotificationsScreen({ onOpenPost, onOpenAsk }: NotificationsScreenProps) {
   const { colors } = useAppTheme();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -115,6 +116,11 @@ export function NotificationsScreen({ onOpenPost }: NotificationsScreenProps) {
       } catch {
         /* silent */
       }
+    }
+
+    if (item.type === "ask_question") {
+      onOpenAsk?.();
+      return;
     }
 
     const postId =

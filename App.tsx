@@ -8,6 +8,7 @@ import {
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./src/global.css";
+import { AskInboxScreen } from "./src/screens/AskInboxScreen";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { FeedScreen } from "./src/screens/FeedScreen";
 import { MessagesScreen } from "./src/screens/MessagesScreen";
@@ -76,6 +77,7 @@ function AppContent() {
     offer?: { type: string; sdp: string };
     routeKey: number;
   } | null>(null);
+  const [askReturnTab, setAskReturnTab] = useState("profile");
   const [aiReturnTab, setAiReturnTab] = useState("feed");
   const [searchInitialQuery, setSearchInitialQuery] = useState<string | undefined>(undefined);
   const [isRestoring, setIsRestoring] = useState(true);
@@ -150,6 +152,9 @@ function AppContent() {
         setActiveTab("messages");
       } else if (target.kind === "friends") {
         setActiveTab("friends");
+      } else if (target.kind === "ask") {
+        setAskReturnTab("notifications");
+        setActiveTab("ask");
       } else {
         setActiveTab("notifications");
       }
@@ -231,6 +236,11 @@ function AppContent() {
     setProfileRoute(null);
     setMessageTarget(null);
     setActiveTab(tab);
+  }, []);
+
+  const openAsk = useCallback((returnTab: string) => {
+    setAskReturnTab(returnTab);
+    setActiveTab("ask");
   }, []);
 
   const openAIChat = useCallback(
@@ -325,12 +335,15 @@ function AppContent() {
           />
         );
       case "notifications":
-        return <NotificationsScreen onOpenPost={openPostInFeed} />;
+        return <NotificationsScreen onOpenPost={openPostInFeed} onOpenAsk={() => openAsk("notifications")} />;
+      case "ask":
+        return <AskInboxScreen user={user} onBack={() => setActiveTab(askReturnTab)} onOpenSettings={() => setActiveTab("profile-settings")} />;
       case "profile":
         return (
           <MyProfileScreen
             user={user}
             onOpenSettings={() => setActiveTab("profile-settings")}
+            onOpenAsk={() => openAsk("profile")}
             onOpenPost={openPostInFeed}
           />
         );
@@ -369,7 +382,7 @@ function AppContent() {
         {renderScreen()}
         {!hideNavigator ? (
           <AppNavigator
-            activeTab={activeTab === "profile-settings" ? "profile" : activeTab}
+            activeTab={activeTab === "profile-settings" || activeTab === "ask" ? "profile" : activeTab}
             onTabChange={handleTabChange}
             userRole={user?.role}
             badges={{ messages: unread.messages }}

@@ -15,6 +15,11 @@ import type {
   Conversation,
   Message,
   Notification,
+  AskInboxPage,
+  InboxQuestion,
+  ProfileExtras,
+  QuestionStatus,
+  UserSettings,
 } from "../types";
 
 const DEFAULT_API_URL = "http://10.0.2.2:5000";
@@ -337,6 +342,16 @@ function mapAuthUser(raw: any): AuthUser {
       raw?.lastActiveAt || raw?.last_active_at
         ? String(raw.lastActiveAt || raw.last_active_at)
         : null,
+  };
+}
+
+function mapProfileExtras(raw: any): ProfileExtras {
+  return {
+    bio: raw?.bio || null,
+    nowPlaying: raw?.nowPlaying || null,
+    profileTheme: String(raw?.profileTheme || "violet"),
+    profileLinks: Array.isArray(raw?.profileLinks) ? raw.profileLinks : [],
+    acceptsQuestions: Boolean(raw?.acceptsQuestions),
   };
 }
 
@@ -1099,6 +1114,7 @@ export const api = {
       `/api/social/users/${encodeURIComponent(String(userId))}/profile`,
     ).then((res) => ({
       user: mapAuthUser(res.user),
+      extras: mapProfileExtras(res.user),
       relationship: {
         status: String(res.relationship?.status || "none") as
           | "self"
@@ -1122,33 +1138,56 @@ export const api = {
 
   // Privacy settings
   getPrivacySettings: () =>
-    request<{
-      settings: {
-        privacyLastSeen: boolean;
-        privacyProfilePhoto: boolean;
-        allowFriendRequests: boolean;
-        allowSearchIndexing?: boolean;
-      };
-    }>("/api/social/settings").then((res) => res.settings),
+    request<{ settings: UserSettings }>("/api/social/settings").then((res) => res.settings),
 
-  updatePrivacySettings: (payload: {
-    privacyLastSeen?: boolean;
-    privacyProfilePhoto?: boolean;
-    allowFriendRequests?: boolean;
-    /** Cho phép công cụ tìm kiếm hiển thị hồ sơ trên web. */
-    allowSearchIndexing?: boolean;
-  }) =>
-    request<{
-      settings: {
-        privacyLastSeen: boolean;
-        privacyProfilePhoto: boolean;
-        allowFriendRequests: boolean;
-        allowSearchIndexing?: boolean;
-      };
-    }>("/api/social/settings", {
+  /** Chỉ gửi field cần đổi (quyền riêng tư, tiểu sử, liên kết, nhận câu hỏi ẩn danh…). */
+  updatePrivacySettings: (payload: Partial<UserSettings>) =>
+    request<{ settings: UserSettings }>("/api/social/settings", {
       method: "PUT",
       body: JSON.stringify(payload),
     }).then((res) => res.settings),
+
+  // Hỏi ẩn danh (G1)
+  sendQuestion: (username: string, text: string) =>
+    request<{ message: string }>(
+      `/api/public/users/${encodeURIComponent(username)}/questions`,
+      { method: "POST", body: JSON.stringify({ text }) },
+    ),
+
+  askInbox: (status: QuestionStatus, page = 1) =>
+    request<AskInboxPage>(`/api/social/ask/inbox?status=${status}&page=${page}`),
+
+  answerQuestion: (id: string, answer: string) =>
+    request<{ question: InboxQuestion }>(`/api/social/ask/inbox/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ answer }),
+    }).then((res) => res.question),
+
+  setQuestionStatus: (id: string, status: "hidden" | "pending") =>
+    request<{ question: InboxQuestion }>(`/api/social/ask/inbox/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }).then((res) => res.question),
+
+  deleteQuestion: (id: string) =>
+    request<{ message: string }>(`/api/social/ask/inbox/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  blockQuestionSender: (id: string) =>
+    request<{ message: string }>(`/api/social/ask/inbox/${encodeURIComponent(id)}/block`, { method: "POST" }),
+
+  reportQuestion: (id: string, reason: string) =>
+    request<{ message: string }>(`/api/social/ask/inbox/${encodeURIComponent(id)}/report`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+
+  blockedQuestionSenders: () =>
+    request<{ blocked: Array<{ id: string; excerpt: string; createdAt: string }> }>("/api/social/ask/blocked").then(
+      (res) => res.blocked,
+    ),
+
+  unblockQuestionSender: (id: string) =>
+    request<{ message: string }>(`/api/social/ask/blocked/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // Push notification (expo-notifications)
   registerPushToken: (token: string, platform: string) =>

@@ -83,6 +83,8 @@ const ICONS = {
   cameraSwitch: ["camera-reverse-outline", "camera-reverse"],
   mute: ["notifications-off-outline", "notifications-off"],
   // AI & giao diện
+  ask: ["help-circle-outline", "help-circle"],
+  music: ["musical-notes-outline", "musical-notes"],
   sparkles: ["sparkles-outline", "sparkles"],
   moon: ["moon-outline", "moon"],
   sun: ["sunny-outline", "sunny"],

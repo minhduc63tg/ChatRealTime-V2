@@ -1,3 +1,4 @@
+export { AskInboxScreen } from './AskInboxScreen';
 export { AuthScreen } from './AuthScreen';
 export { FeedScreen } from './FeedScreen';
 export { MessagesScreen } from './MessagesScreen';
