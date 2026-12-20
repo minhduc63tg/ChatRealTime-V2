@@ -25,7 +25,8 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 | 1.2 | Đưa cuộc gọi lên `CallProvider` | ✅ |
 | 1.3 | Tách danh sách và hội thoại | ✅ |
 | 2.1 | Chuyển sang `app/` | ✅ |
-| 2.2 | Route bài viết | ✅ code xong, chờ thử |
+| 2.2 | Route bài viết | ✅ |
+| 2.2b | Màn bài viết dùng lại `PostCard` (`usePostActions`) | ✅ code xong, chờ thử |
 | 2.3 | Tải lại dữ liệu khi quay về màn | ⬜ |
 | 3.1 | Thông báo đẩy và deep link | ⬜ |
 | 4.1 | Kiểm tra cuối, cập nhật tài liệu | ⬜ |

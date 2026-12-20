@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Image,
   ActivityIndicator,
 } from "react-native";
 import { Text, TextInput } from "../common/Text";
@@ -18,15 +17,16 @@ import { TopBar } from "../common/TopBar";
 import { EmptyState } from "../common/EmptyState";
 import { Avatar } from "../common/Avatar";
 import { api } from "../../lib/api";
-import type { FeedComment, FeedPost } from "../../types";
+import type { FeedComment } from "../../types";
 import { formatTime } from "../../utils";
 
 interface PostCommentsScreenProps {
   postId: string;
-  post?: FeedPost | null;
   currentUserId?: number;
   onBack: () => void;
   onCommentAdded?: () => void;
+  /** Phần trên danh sách bình luận; focusInput đưa con trỏ vào ô bình luận. */
+  renderHeader?: (focusInput: () => void) => React.ReactNode;
 }
 
 const COMMENT_REACTIONS = [
@@ -58,16 +58,15 @@ const reactionToLabel: Record<string, string> = {
 
 export function PostCommentsScreen({
   postId,
-  post,
   currentUserId,
   onBack,
   onCommentAdded,
+  renderHeader,
 }: PostCommentsScreenProps) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const inputBottomOffset = Math.max(insets.bottom, 4);
   const [comments, setComments] = useState<FeedComment[]>([]);
-  const [postPreview, setPostPreview] = useState<FeedPost | null>(post || null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [text, setText] = useState("");
@@ -85,10 +84,6 @@ export function PostCommentsScreen({
     setPickerCommentId(null);
     requestAnimationFrame(() => inputRef.current?.focus());
   }, []);
-
-  useEffect(() => {
-    setPostPreview(post || null);
-  }, [post]);
 
   const loadComments = useCallback(async () => {
     try {
@@ -110,24 +105,6 @@ export function PostCommentsScreen({
     setPickerCommentId(null);
     loadComments();
   }, [loadComments]);
-
-  useEffect(() => {
-    if (post) return;
-
-    let canceled = false;
-    void api
-      .getPost(postId)
-      .then((res) => {
-        if (!canceled) setPostPreview(res.post);
-      })
-      .catch(() => {
-        /* silent */
-      });
-
-    return () => {
-      canceled = true;
-    };
-  }, [postId, post]);
 
   const handleSend = async () => {
     if (!text.trim()) return;
@@ -379,28 +356,7 @@ export function PostCommentsScreen({
           }}
           ListHeaderComponent={
             <>
-              {postPreview ? (
-                <View className="bg-surface rounded-2xl border border-border px-4 py-3 mb-4">
-                  <Text className="text-primary text-xs font-semibold">
-                    Bài viết của {postPreview.authorName}
-                  </Text>
-                  <Text className="text-muted-foreground text-[10px] mt-0.5">
-                    {formatTime(postPreview.createdAt)}
-                  </Text>
-                  <Text className="text-foreground text-sm mt-2 leading-5">
-                    {postPreview.content || "Bài viết có ảnh/video"}
-                  </Text>
-                  {postPreview.mediaUrl ? (
-                    <View className="rounded-xl overflow-hidden mt-3 border border-border">
-                      <Image
-                        source={{ uri: postPreview.mediaUrl }}
-                        style={{ width: "100%", height: 160 }}
-                        resizeMode="cover"
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
+              {renderHeader?.(() => inputRef.current?.focus())}
 
               <View className="bg-surface-secondary rounded-2xl border border-border px-4 py-3 mb-4">
                 <Text className="text-muted-foreground text-xs">

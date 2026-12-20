@@ -1,11 +1,18 @@
 import React from "react";
-import { useLocalSearchParams } from "expo-router";
-import { PostCommentsScreen } from "../../../src/components/feed/PostCommentsScreen";
+import { router, useLocalSearchParams } from "expo-router";
 import { goBack } from "../../../src/navigation/routes";
 import { useCurrentUser } from "../../../src/providers/SessionProvider";
+import { PostScreen } from "../../../src/screens/PostScreen";
 
 export default function PostRoute() {
   const user = useCurrentUser();
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <PostCommentsScreen postId={id} currentUserId={user.id} onBack={goBack} />;
+  return (
+    <PostScreen
+      user={user}
+      postId={id}
+      onBack={goBack}
+      onHashtagPress={(tag) => router.dismissTo({ pathname: "/search", params: { q: tag } })}
+    />
+  );
 }
