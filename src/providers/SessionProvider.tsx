@@ -66,3 +66,10 @@ export function useSession(): SessionValue {
   if (!value) throw new Error("useSession phải nằm trong SessionProvider");
   return value;
 }
+
+/** Người dùng hiện tại, chỉ dùng trong các màn sau đăng nhập. */
+export function useCurrentUser(): AuthUser {
+  const { user } = useSession();
+  if (!user) throw new Error("Màn này yêu cầu đăng nhập");
+  return user;
+}

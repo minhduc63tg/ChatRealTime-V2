@@ -23,8 +23,8 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 | 0.2 | Commit mốc: thư viện và tài liệu | ✅ |
 | 1.1 | Tách `SessionProvider` | ✅ |
 | 1.2 | Đưa cuộc gọi lên `CallProvider` | ✅ |
-| 1.3 | Tách danh sách và hội thoại | ✅ code xong, chờ thử |
-| 2.1 | Chuyển sang `app/` | ⬜ |
+| 1.3 | Tách danh sách và hội thoại | ✅ |
+| 2.1 | Chuyển sang `app/` | ✅ code xong, chờ thử |
 | 2.2 | Route bài viết | ⬜ |
 | 2.3 | Tải lại dữ liệu khi quay về màn | ⬜ |
 | 3.1 | Thông báo đẩy và deep link | ⬜ |
@@ -69,12 +69,13 @@ Hiện trạng: `tsc --noEmit` sạch. `main` vẫn là `expo/AppEntry.js`, app 
 
 ```
 app/
-├── _layout.tsx        # font, theme, SessionProvider, CallProvider, Stack.Protected
+├── _layout.tsx            # font, theme, SessionProvider, Stack.Protected
 ├── login.tsx
-├── (tabs)/            # _layout, index (bảng tin), search, messages, friends, profile, admin, mod
-├── conversation/[id].tsx
-├── user/[id].tsx
-└── notifications.tsx, settings.tsx, ask.tsx, ai-chat.tsx
+└── (app)/                 # các màn sau đăng nhập
+    ├── _layout.tsx        # CallProvider, số chưa đọc, push, Stack
+    ├── (tabs)/            # _layout, index (bảng tin), search, messages, friends, profile, admin, mod
+    ├── conversation/[id].tsx, user/[id].tsx, post/[id].tsx
+    └── notifications.tsx, settings.tsx, ask.tsx, ai-chat.tsx
 ```
 
 - Mỗi route chỉ đọc params và gọi màn trong `src/screens/`.
@@ -88,7 +89,7 @@ app/
 - **Thử:** đi qua mọi màn; Back Android và vuốt iOS; đổi tab rồi quay lại còn giữ vị trí cuộn; tài khoản `admin`/`moderator` thấy đúng tab.
 
 ### 2.2 Route bài viết
-- `app/post/[id].tsx` dùng `PostCommentsScreen`.
+- `app/(app)/post/[id].tsx` dùng `PostCommentsScreen` (đã tạo ở 2.1).
 - `FeedScreen.tsx`: bỏ `focusPostId`, `openCommentsPostId`, `onRouteConsumed`, state `commentsPostId`; thêm `onOpenPost`.
 - **Thử:** mở bình luận từ Bảng tin, Khám phá, Hồ sơ, Thông báo rồi Back về đúng chỗ.
 

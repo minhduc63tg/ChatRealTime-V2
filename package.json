@@ -2,7 +2,7 @@
   "name": "zchat-mobile",
   "version": "1.0.0",
   "private": true,
-  "main": "expo/AppEntry.js",
+  "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
     "start:tunnel": "expo start --tunnel",
