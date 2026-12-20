@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   View,
@@ -23,11 +23,11 @@ import { AdminScreen } from "./src/screens/admin/AdminScreen";
 import { ModeratorScreen } from "./src/screens/moderator/ModeratorScreen";
 import { AppNavigator } from "./src/navigation/AppNavigator";
 import { Loading } from "./src/components/common/Loading";
-import { authStore, getSocket } from "./src/lib";
 import type { AuthUser } from "./src/types";
 import { ThemeProvider, appFonts, useAppTheme } from "./src/theme";
 import { useUnreadCounts } from "./src/hooks/useUnreadCounts";
 import { onPushOpened, registerForPush } from "./src/lib/push";
+import { CallProvider } from "./src/providers/CallProvider";
 import { SessionProvider, useSession } from "./src/providers/SessionProvider";
 
 export default function App() {
@@ -57,8 +57,6 @@ function BootScreen() {
 function AppContent() {
   const { user, isRestoring, setUser, login, logout } = useSession();
   const [activeTab, setActiveTab] = useState("feed");
-  const activeTabRef = useRef(activeTab);
-  activeTabRef.current = activeTab;
   const [feedFocusPostId, setFeedFocusPostId] = useState<string | null>(null);
   const [feedOpenCommentsPostId, setFeedOpenCommentsPostId] = useState<
     string | null
@@ -71,54 +69,11 @@ function AppContent() {
     userId: number;
     returnTab: string;
   } | null>(null);
-  const [incomingCallBootstrap, setIncomingCallBootstrap] = useState<{
-    conversationId: string;
-    fromUserId: number;
-    fromUserName?: string;
-    callType?: "voice" | "video";
-    mode?: "private" | "group";
-    offer?: { type: string; sdp: string };
-    routeKey: number;
-  } | null>(null);
   const [askReturnTab, setAskReturnTab] = useState("profile");
   const [aiReturnTab, setAiReturnTab] = useState("feed");
   const [searchInitialQuery, setSearchInitialQuery] = useState<string | undefined>(undefined);
   // Số chưa đọc cho badge thanh tab; tải lại mỗi khi đổi tab (ví dụ sau khi đọc tin).
   const unread = useUnreadCounts(Boolean(user), activeTab);
-
-  useEffect(() => {
-    if (!user) return;
-    const token = authStore.getTokens()?.accessToken;
-    if (!token) return;
-    const socket = getSocket(token);
-
-    const onCallOffer = (payload: any) => {
-      const conversationId = String(payload?.conversationId || "").trim();
-      const fromUserId = Number(payload?.fromUserId || 0);
-      const sdp = String(payload?.offer?.sdp || "").trim();
-      // WebRTC: chỉ xử lý offer mới có SDP (bỏ qua renegotiate của cuộc gọi đang diễn ra).
-      if (!conversationId || !fromUserId || !sdp || payload?.renegotiate) return;
-      if (fromUserId === Number(user.id)) return;
-      // Khi đang ở tab Tin nhắn, MessagesScreen tự xử lý call:offer → tránh hiển thị modal nhân đôi.
-      if (activeTabRef.current === "messages") return;
-
-      setIncomingCallBootstrap({
-        conversationId,
-        fromUserId,
-        fromUserName: String(payload?.fromUserName || "Nguoi dung"),
-        callType: payload?.callType === "voice" ? "voice" : "video",
-        mode: payload?.mode === "group" ? "group" : "private",
-        offer: { type: String(payload?.offer?.type || "offer"), sdp },
-        routeKey: Date.now(),
-      });
-      setActiveTab("messages");
-    };
-
-    socket.on("call:offer", onCallOffer);
-    return () => {
-      socket.off("call:offer", onCallOffer);
-    };
-  }, [user]);
 
   // Push: đăng ký token khi đã đăng nhập (mỗi lần mở app, để cập nhật token mới nhất).
   useEffect(() => {
@@ -176,10 +131,6 @@ function AppContent() {
 
   const handleMessageRouteConsumed = useCallback(() => {
     setMessageTarget(null);
-  }, []);
-
-  const handleIncomingCallBootstrapHandled = useCallback(() => {
-    setIncomingCallBootstrap(null);
   }, []);
 
   const openUserProfile = useCallback(
@@ -267,8 +218,6 @@ function AppContent() {
             onInitialDirectHandled={handleMessageRouteConsumed}
             onOpenUserProfile={openUserProfile}
             onOpenPost={openPostInFeed}
-            incomingCallBootstrap={incomingCallBootstrap}
-            onIncomingCallBootstrapHandled={handleIncomingCallBootstrapHandled}
           />
         );
       case "friends":
@@ -346,18 +295,20 @@ function AppContent() {
   const hideNavigator = activeTab === "ai-chat";
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <View className="flex-1 bg-background">
-        {renderScreen()}
-        {!hideNavigator ? (
-          <AppNavigator
-            activeTab={activeTab === "profile-settings" || activeTab === "ask" ? "profile" : activeTab}
-            onTabChange={handleTabChange}
-            userRole={user?.role}
-            badges={{ messages: unread.messages }}
-          />
-        ) : null}
-      </View>
-    </TouchableWithoutFeedback>
+    <CallProvider user={user}>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View className="flex-1 bg-background">
+          {renderScreen()}
+          {!hideNavigator ? (
+            <AppNavigator
+              activeTab={activeTab === "profile-settings" || activeTab === "ask" ? "profile" : activeTab}
+              onTabChange={handleTabChange}
+              userRole={user?.role}
+              badges={{ messages: unread.messages }}
+            />
+          ) : null}
+        </View>
+      </TouchableWithoutFeedback>
+    </CallProvider>
   );
 }

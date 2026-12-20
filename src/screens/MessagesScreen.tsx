@@ -31,8 +31,7 @@ import { api, authStore, getSocket } from "../lib";
 import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser, Conversation, Message } from "../types";
 import { MediaGalleryModal } from "../components/chat/MediaGalleryModal";
-import { CallScreen } from "../components/call/CallScreen";
-import { useWebRTCCall } from "../hooks/useWebRTCCall";
+import { useCall } from "../providers/CallProvider";
 import { ComposeConversationModal } from "./messages/components";
 import { useConversationCompose } from "./messages/hooks";
 import type { MessagesScreenProps } from "./messages/types";
@@ -171,8 +170,6 @@ export function MessagesScreen({
   onInitialDirectHandled,
   onOpenUserProfile,
   onOpenPost,
-  incomingCallBootstrap,
-  onIncomingCallBootstrapHandled,
 }: MessagesScreenProps) {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -1170,24 +1167,7 @@ export function MessagesScreen({
     (activeConversation?.isBlockedByMe || activeConversation?.isBlockedMe),
   );
 
-  const openConversationById = useCallback(
-    (conversationId: string) => {
-      const conv = conversationsRef.current.find(
-        (item) => String(item.id) === conversationId,
-      );
-      if (conv) void openConversation(conv);
-    },
-    [openConversation],
-  );
-
-  const call = useWebRTCCall({
-    user,
-    conversationsRef,
-    activeConversationIdRef,
-    incomingCallBootstrap,
-    onIncomingCallBootstrapHandled,
-    onRequestOpenConversation: openConversationById,
-  });
+  const call = useCall();
 
   const groupCallTargetIds = useMemo(
     () =>
@@ -1197,13 +1177,7 @@ export function MessagesScreen({
     [activeConversation?.members, user.id],
   );
 
-  const canStartCall = Boolean(
-    selectedConv &&
-    !directConversationBlocked &&
-    !call.activeCall &&
-    !call.outgoingCall &&
-    !call.incomingCall,
-  );
+  const canStartCall = Boolean(selectedConv && !directConversationBlocked && !call.isBusy);
 
   const handleStartCall = useCallback(
     (callType: "voice" | "video") => {
@@ -2205,113 +2179,6 @@ export function MessagesScreen({
           </View>
         </KeyboardAvoidingView>
       )}
-
-      <Modal
-        visible={Boolean(call.outgoingCall)}
-        transparent
-        animationType="fade"
-        onRequestClose={call.cancelOutgoing}
-      >
-        <View className="flex-1 bg-overlay items-center justify-center px-6">
-          <View className="w-full rounded-2xl bg-surface border border-border p-5">
-            <View className="w-12 h-12 rounded-full bg-primary/15 items-center justify-center self-center mb-3">
-              <Icon
-                name={call.outgoingCall?.callType === "voice" ? "call" : "video"}
-                size={22}
-                color={colors.primary}
-              />
-            </View>
-            <Text className="text-base font-bold text-foreground text-center mb-1">
-              {call.outgoingCall?.callType === "voice"
-                ? "Đang gọi thoại..."
-                : "Đang gọi video..."}
-            </Text>
-            <Text className="text-sm text-muted-foreground text-center mb-4">
-              {call.outgoingCall?.title || "Cuộc trò chuyện"}
-            </Text>
-
-            <View className="items-center mb-4">
-              <ActivityIndicator color={colors.primary} />
-            </View>
-
-            <TouchableOpacity
-              className="h-11 rounded-xl border border-danger/30 bg-danger-soft items-center justify-center"
-              onPress={call.cancelOutgoing}
-              activeOpacity={0.85}
-            >
-              <Text className="text-danger font-semibold">Hủy cuộc gọi</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={Boolean(call.incomingCall)}
-        transparent
-        animationType="fade"
-        onRequestClose={call.declineIncoming}
-      >
-        <View className="flex-1 bg-overlay items-center justify-center px-6">
-          <View className="w-full rounded-2xl bg-surface border border-border p-5">
-            <View className="w-12 h-12 rounded-full bg-primary/15 items-center justify-center self-center mb-3">
-              <Icon
-                name={call.incomingCall?.callType === "voice" ? "call" : "video"}
-                size={22}
-                color={colors.primary}
-              />
-            </View>
-            <Text className="text-base font-bold text-foreground text-center mb-1">
-              {call.incomingCall?.callType === "voice"
-                ? "Cuộc gọi thoại đến"
-                : "Cuộc gọi video đến"}
-            </Text>
-            <Text className="text-sm text-muted-foreground text-center mb-5">
-              {call.incomingCall?.fromUserName || "Người dùng"} đang gọi cho bạn
-            </Text>
-
-            <View className="flex-row items-center">
-              <TouchableOpacity
-                className="flex-1 h-11 rounded-xl border border-danger/30 bg-danger-soft items-center justify-center mr-2"
-                onPress={call.declineIncoming}
-                activeOpacity={0.85}
-              >
-                <Text className="text-danger font-semibold">Từ chối</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="flex-1 h-11 rounded-xl bg-primary items-center justify-center ml-2"
-                onPress={() => {
-                  void call.acceptIncoming();
-                }}
-                activeOpacity={0.85}
-              >
-                <Text className="text-white font-semibold">Nhận</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <CallScreen
-        visible={call.isInCall}
-        callType={call.activeCall?.callType || "video"}
-        mode={call.activeCall?.mode || "private"}
-        title={call.activeCall?.title || "Cuộc gọi"}
-        statusText={call.statusText}
-        localStream={call.localStream}
-        remoteStreams={call.remoteStreams}
-        remoteMedia={call.remoteMedia}
-        participantNames={call.participantNames}
-        micMuted={call.micMuted}
-        cameraOff={call.cameraOff}
-        speakerOn={call.speakerOn}
-        onToggleMic={call.toggleMic}
-        onToggleCamera={() => {
-          void call.toggleCamera();
-        }}
-        onSwitchCamera={call.switchCamera}
-        onToggleSpeaker={call.toggleSpeaker}
-        onEnd={call.hangup}
-      />
 
       <ComposeConversationModal
         visible={showComposeModal}

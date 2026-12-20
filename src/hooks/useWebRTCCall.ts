@@ -65,18 +65,6 @@ export type StartCallParams = {
 type UseWebRTCCallArgs = {
   user: AuthUser;
   conversationsRef: React.MutableRefObject<Conversation[]>;
-  activeConversationIdRef: React.MutableRefObject<string | null>;
-  incomingCallBootstrap?: {
-    conversationId: string;
-    fromUserId: number;
-    fromUserName?: string;
-    callType?: CallType;
-    mode?: CallMode;
-    offer?: { type: string; sdp: string };
-    routeKey?: number;
-  } | null;
-  onIncomingCallBootstrapHandled?: () => void;
-  onRequestOpenConversation?: (conversationId: string) => void;
 };
 
 const NO_ANSWER_TIMEOUT_MS = 30000;
@@ -119,10 +107,6 @@ function checkPresence(
 export function useWebRTCCall({
   user,
   conversationsRef,
-  activeConversationIdRef,
-  incomingCallBootstrap,
-  onIncomingCallBootstrapHandled,
-  onRequestOpenConversation,
 }: UseWebRTCCallArgs) {
   const selfId = Number(user.id);
 
@@ -145,7 +129,6 @@ export function useWebRTCCall({
   const incomingCallRef = useRef<IncomingCall | null>(null);
   const outgoingCallRef = useRef<ActiveCall | null>(null);
   const callPhaseRef = useRef<CallPhase>("idle");
-  const handledBootstrapRef = useRef<number>(0);
   const noAnswerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callLogRef = useRef<{
     conversationId: string;
@@ -677,6 +660,9 @@ export function useWebRTCCall({
         return;
       }
 
+      // Renegotiate của cuộc gọi mình không tham gia → bỏ qua, không đổ chuông.
+      if (raw?.renegotiate) return;
+
       // Đang có cuộc gọi khác → từ chối bận.
       if (activeCallRef.current || incomingCallRef.current || outgoingCallRef.current) {
         socket.emit("call:reject", {
@@ -691,7 +677,7 @@ export function useWebRTCCall({
       const conv = conversationsRef.current.find(
         (c) => String(c.id) === conversationId,
       );
-      const mode: CallMode = conv?.isGroup ? "group" : "private";
+      const mode: CallMode = raw?.mode === "group" || conv?.isGroup ? "group" : "private";
       const fromUserName = String(raw?.fromUserName || lookupName(fromUserId));
       const conversationName = String(conv?.name || fromUserName || "Cuộc gọi");
       const next: IncomingCall = {
@@ -704,9 +690,6 @@ export function useWebRTCCall({
         conversationName,
       };
       setIncomingCall(next);
-      if (conv && activeConversationIdRef.current !== conversationId) {
-        onRequestOpenConversation?.(conversationId);
-      }
     };
 
     const onAnswer = async (raw: any) => {
@@ -857,53 +840,17 @@ export function useWebRTCCall({
       socket.off("participant_camera_on", onParticipantCameraOn);
     };
   }, [
-    activeConversationIdRef,
     clearNoAnswerTimer,
     conversationsRef,
     lookupName,
     logCall,
     meshInitiate,
-    onRequestOpenConversation,
     selfId,
     teardown,
   ]);
 
-  // ---- Cuộc gọi đến khi đang ở tab khác (bootstrap từ App.tsx) ----
-  useEffect(() => {
-    const payload = incomingCallBootstrap;
-    if (!payload?.conversationId || !payload?.offer?.sdp) return;
-    const routeKey = Number(payload.routeKey || 0);
-    if (routeKey && handledBootstrapRef.current === routeKey) return;
-    if (routeKey) handledBootstrapRef.current = routeKey;
-    if (activeCallRef.current || incomingCallRef.current) {
-      onIncomingCallBootstrapHandled?.();
-      return;
-    }
-    const conversationId = String(payload.conversationId);
-    const conv = conversationsRef.current.find((c) => String(c.id) === conversationId);
-    const fromUserId = Number(payload.fromUserId || 0);
-    const fromUserName = String(payload.fromUserName || lookupName(fromUserId));
-    setIncomingCall({
-      conversationId,
-      fromUserId,
-      fromUserName,
-      callType: payload.callType === "voice" ? "voice" : "video",
-      mode: payload.mode || (conv?.isGroup ? "group" : "private"),
-      offer: payload.offer,
-      conversationName: String(conv?.name || fromUserName || "Cuộc gọi"),
-    });
-    if (conv && activeConversationIdRef.current !== conversationId) {
-      onRequestOpenConversation?.(conversationId);
-    }
-    onIncomingCallBootstrapHandled?.();
-  }, [
-    activeConversationIdRef,
-    conversationsRef,
-    incomingCallBootstrap,
-    lookupName,
-    onIncomingCallBootstrapHandled,
-    onRequestOpenConversation,
-  ]);
+  // Đăng xuất giữa cuộc gọi → tắt mic/camera.
+  useEffect(() => () => teardown(), [teardown]);
 
   const statusText = useMemo(() => {
     if (callPhase === "calling") return "Đang gọi...";

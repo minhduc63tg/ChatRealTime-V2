@@ -21,8 +21,8 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 |------|----------|------------|
 | 0.1 | Tạo nhánh, cài `expo-router`, `react-native-screens`, `expo-linking`, `react-native-gesture-handler` | ✅ |
 | 0.2 | Commit mốc: thư viện và tài liệu | ⬜ bạn commit |
-| 1.1 | Tách `SessionProvider` | ✅ code xong, chờ thử |
-| 1.2 | Đưa cuộc gọi lên `CallProvider` | ⬜ |
+| 1.1 | Tách `SessionProvider` | ✅ |
+| 1.2 | Đưa cuộc gọi lên `CallProvider` | ✅ code xong, chờ thử |
 | 1.3 | Tách danh sách và hội thoại | ⬜ |
 | 2.1 | Chuyển sang `app/` | ⬜ |
 | 2.2 | Route bài viết | ⬜ |

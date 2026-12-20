@@ -16,14 +16,4 @@ export interface MessagesScreenProps {
   onInitialDirectHandled?: () => void;
   onOpenUserProfile?: (userId: number) => void;
   onOpenPost?: (postId: string) => void;
-  incomingCallBootstrap?: {
-    conversationId: string;
-    fromUserId: number;
-    fromUserName?: string;
-    callType?: "voice" | "video";
-    mode?: "private" | "group";
-    offer?: { type: string; sdp: string };
-    routeKey?: number;
-  } | null;
-  onIncomingCallBootstrapHandled?: () => void;
 }
