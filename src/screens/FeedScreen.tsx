@@ -20,7 +20,6 @@ import { EmptyState } from "../components/common/EmptyState";
 import { Avatar } from "../components/common/Avatar";
 import { PostCard } from "../components/feed/PostCard";
 import { PostComposer } from "../components/feed/PostComposer";
-import { PostCommentsScreen } from "../components/feed/PostCommentsScreen";
 import { api, authStore, getSocket } from "../lib";
 import type { AuthUser, FeedPost } from "../types";
 
@@ -31,9 +30,7 @@ interface FeedScreenProps {
   onOpenNotifications?: () => void;
   /** Số thông báo chưa đọc (badge trên nút chuông). */
   notificationCount?: number;
-  focusPostId?: string | null;
-  openCommentsPostId?: string | null;
-  onRouteConsumed?: () => void;
+  onOpenPost: (postId: string) => void;
   onHashtagPress?: (tag: string) => void;
 }
 
@@ -48,9 +45,7 @@ export function FeedScreen({
   onOpenAIChat,
   onOpenNotifications,
   notificationCount = 0,
-  focusPostId,
-  openCommentsPostId,
-  onRouteConsumed,
+  onOpenPost,
   onHashtagPress,
 }: FeedScreenProps) {
   const { colors } = useAppTheme();
@@ -64,7 +59,6 @@ export function FeedScreen({
   const [hiddenPostIds, setHiddenPostIds] = useState<Record<string, boolean>>(
     {},
   );
-  const [commentsPostId, setCommentsPostId] = useState<string | null>(null);
   const previousAvatarRef = useRef<string | null | undefined>(user.avatarUrl);
   const realtimeRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -76,10 +70,6 @@ export function FeedScreen({
   const [shareFriends, setShareFriends] = useState<ShareFriend[]>([]);
   const [isLoadingShareFriends, setIsLoadingShareFriends] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
-
-  const commentsPost = commentsPostId
-    ? posts.find((item) => item.id === commentsPostId) || null
-    : null;
 
   const visiblePosts = posts.filter((item) => !hiddenPostIds[item.id]);
 
@@ -161,39 +151,6 @@ export function FeedScreen({
     };
   }, [loadFeed]);
 
-  useEffect(() => {
-    const targetPostId = openCommentsPostId || focusPostId;
-    if (!targetPostId) return;
-
-    let existed = false;
-    setPosts((prev) => {
-      const found = prev.find((item) => item.id === targetPostId);
-      existed = Boolean(found);
-      if (!found) return prev;
-      return [found, ...prev.filter((item) => item.id !== targetPostId)];
-    });
-
-    if (!existed) {
-      void api
-        .getPost(targetPostId)
-        .then((res) => {
-          setPosts((prev) => [
-            res.post,
-            ...prev.filter((item) => item.id !== res.post.id),
-          ]);
-        })
-        .catch(() => {
-          /* silent */
-        });
-    }
-
-    if (openCommentsPostId) {
-      setCommentsPostId(openCommentsPostId);
-    }
-
-    onRouteConsumed?.();
-  }, [focusPostId, openCommentsPostId, onRouteConsumed]);
-
   const handleRefresh = () => {
     setRefreshing(true);
     void loadFeed();
@@ -225,7 +182,7 @@ export function FeedScreen({
   };
 
   const handleComment = (post: FeedPost) => {
-    setCommentsPostId(post.id);
+    onOpenPost(post.id);
   };
 
   const openShareModal = async (post: FeedPost) => {
@@ -403,18 +360,6 @@ export function FeedScreen({
       throw err;
     }
   };
-
-  if (commentsPostId) {
-    return (
-      <PostCommentsScreen
-        postId={commentsPostId}
-        post={commentsPost}
-        currentUserId={user.id}
-        onBack={() => setCommentsPostId(null)}
-        onCommentAdded={loadFeed}
-      />
-    );
-  }
 
   const openComposer = () => {
     setComposerMode("create");
