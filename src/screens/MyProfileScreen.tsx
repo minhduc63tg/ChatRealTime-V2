@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppTheme } from "../theme";
 import { ActivityIndicator, FlatList, TouchableOpacity, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { Text } from "../components/common/Text";
 import { Icon, type IconName } from "../components/common/Icon";
 import { Avatar } from "../components/common/Avatar";
@@ -47,11 +48,10 @@ export function MyProfileScreen({
   const [isLoading, setIsLoading] = useState(true);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [savedPosts, setSavedPosts] = useState<FeedPost[]>([]);
-  const [isLoadingSaved, setIsLoadingSaved] = useState(false);
+  const [isLoadingSaved, setIsLoadingSaved] = useState(true);
   const [status, setStatus] = useState("");
 
   const loadPosts = useCallback(async () => {
-    setIsLoading(true);
     setStatus("");
     try {
       const res = await api.listUserPosts(user.id);
@@ -64,7 +64,6 @@ export function MyProfileScreen({
   }, [user.id]);
 
   const loadSavedPosts = useCallback(async () => {
-    setIsLoadingSaved(true);
     try {
       const res = await api.listSavedPosts();
       setSavedPosts(res.posts || []);
@@ -75,11 +74,14 @@ export function MyProfileScreen({
     }
   }, []);
 
-  useEffect(() => {
-    void loadPosts();
-    // Tải bài đã lưu ngay từ đầu để số liệu "Đã lưu" hiển thị đúng (không chờ mở tab).
-    void loadSavedPosts();
-  }, [loadPosts, loadSavedPosts]);
+  // Tải khi vào tab và mỗi lần quay về; spinner chỉ hiện ở lần đầu.
+  // Bài đã lưu tải cùng lúc để số liệu "Đã lưu" đúng ngay (không chờ mở tab).
+  useFocusEffect(
+    useCallback(() => {
+      void loadPosts();
+      void loadSavedPosts();
+    }, [loadPosts, loadSavedPosts]),
+  );
 
   useEffect(() => {
     if (activeTab === "saved") {

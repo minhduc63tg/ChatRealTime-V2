@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { api } from "../../../lib/api";
 import type { Friend, FriendTab, PendingRequest, SearchUser } from "../types";
 
@@ -13,8 +14,8 @@ export function useFriendsData({ currentUserId }: UseFriendsDataArgs) {
   const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
-  const [isLoadingFriends, setIsLoadingFriends] = useState(false);
-  const [isLoadingPending, setIsLoadingPending] = useState(false);
+  const [isLoadingFriends, setIsLoadingFriends] = useState(true);
+  const [isLoadingPending, setIsLoadingPending] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<Record<number, boolean>>(
@@ -26,7 +27,6 @@ export function useFriendsData({ currentUserId }: UseFriendsDataArgs) {
   }, []);
 
   const loadFriends = useCallback(async () => {
-    setIsLoadingFriends(true);
     try {
       const res = await api.listFriends();
       setFriends(
@@ -37,7 +37,7 @@ export function useFriendsData({ currentUserId }: UseFriendsDataArgs) {
         })),
       );
     } catch {
-      setFriends([]);
+      /* giữ danh sách đang có */
     } finally {
       setIsLoadingFriends(false);
       setRefreshing(false);
@@ -45,22 +45,23 @@ export function useFriendsData({ currentUserId }: UseFriendsDataArgs) {
   }, []);
 
   const loadPending = useCallback(async () => {
-    setIsLoadingPending(true);
     try {
       const res = await api.listPendingFriendRequests();
       setPendingRequests(Array.isArray(res) ? res : []);
     } catch {
-      setPendingRequests([]);
+      /* giữ danh sách đang có */
     } finally {
       setIsLoadingPending(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    void loadFriends();
-    void loadPending();
-  }, [loadFriends, loadPending]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadFriends();
+      void loadPending();
+    }, [loadFriends, loadPending]),
+  );
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);

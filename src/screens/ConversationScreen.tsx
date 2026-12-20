@@ -25,6 +25,7 @@ import { TopBar } from "../components/common/TopBar";
 import { IconButton } from "../components/common/IconButton";
 import { SearchBar } from "../components/search/SearchBar";
 import { api, authStore, getSocket } from "../lib";
+import { useMarkReadWhenVisible } from "./messages/hooks/useMarkReadWhenVisible";
 import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser, Conversation, Message } from "../types";
 import { MediaGalleryModal } from "../components/chat/MediaGalleryModal";
@@ -203,6 +204,8 @@ export function ConversationScreen({
     conversationsRef.current = conversations;
   }, [conversations]);
 
+  const markRead = useMarkReadWhenVisible(conversationId);
+
   const scrollMessagesToEnd = useCallback((animated = true) => {
     setTimeout(() => {
       messageListRef.current?.scrollToEnd({ animated });
@@ -341,9 +344,7 @@ export function ConversationScreen({
           normalized.conversationId === activeConversationIdRef.current &&
           Number(normalized.senderId) !== Number(user.id)
         ) {
-          void api
-            .markConversationRead(normalized.conversationId, normalized.id)
-            .catch(() => undefined);
+          markRead();
         }
       }
 
@@ -550,6 +551,7 @@ export function ConversationScreen({
       socket.off("conversation:nickname", onConversationNickname);
     };
   }, [
+    markRead,
     loadConversationDetail,
     loadConversations,
     markMessageEventHandled,
@@ -611,7 +613,7 @@ export function ConversationScreen({
     let cancelled = false;
     void loadMessages(conversationId).then(() => {
       // Đánh dấu đã đọc trên server (reset unread + báo "đã xem" cho thành viên khác).
-      void api.markConversationRead(conversationId).catch(() => undefined);
+      markRead();
     });
     void api
       .getConversationDetail(conversationId)
@@ -628,7 +630,7 @@ export function ConversationScreen({
     return () => {
       cancelled = true;
     };
-  }, [conversationId, loadMessages, onBack]);
+  }, [conversationId, loadMessages, markRead, onBack]);
 
   // Đóng màn hội thoại → rời các phòng socket đã vào.
   useEffect(

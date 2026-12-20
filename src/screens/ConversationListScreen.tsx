@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { ConversationItem } from "../components/chat/ConversationItem";
 import { EmptyState } from "../components/common/EmptyState";
 import { IconButton } from "../components/common/IconButton";
@@ -55,9 +56,12 @@ export function ConversationListScreen({ user, onOpenConversation }: Conversatio
     }
   }, []);
 
-  useEffect(() => {
-    void loadConversations();
-  }, [loadConversations]);
+  // Tải khi vào tab và mỗi lần quay về (số chưa đọc đổi sau khi xem hội thoại).
+  useFocusEffect(
+    useCallback(() => {
+      void loadConversations();
+    }, [loadConversations]),
+  );
 
   useEffect(() => {
     const token = authStore.getTokens()?.accessToken;
