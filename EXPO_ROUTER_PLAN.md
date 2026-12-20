@@ -28,8 +28,8 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 | 2.2 | Route bài viết | ✅ |
 | 2.2b | Màn bài viết dùng lại `PostCard` (`usePostActions`) | ✅ |
 | 2.3 | Tải lại dữ liệu khi quay về màn | ✅ |
-| 3.1 | Thông báo đẩy và deep link | ✅ code xong, chờ thử |
-| 4.1 | Kiểm tra cuối, cập nhật tài liệu | ⬜ |
+| 3.1 | Thông báo đẩy và deep link | ✅ |
+| 4.1 | Kiểm tra cuối, cập nhật tài liệu | ✅ tài liệu xong, chờ thử trên máy |
 
 ---
 
@@ -128,3 +128,19 @@ Tab không còn bị huỷ nên dữ liệu có thể cũ. Dùng `useFocusEffect
 - File lớn (`MessagesScreen.tsx`, hơn 3.100 dòng): cắt/chuyển khối bằng script, không chép lại nội dung.
 - Script dài thì ghi ra file rồi chạy (dòng lệnh Windows có giới hạn độ dài).
 - Chỉ chạy `expo export` ở cuối giai đoạn.
+
+---
+
+## Thử trên máy trước khi gộp vào `main`
+
+Chạy `npm run android` (development build). Mục cuộc gọi và "đã xem" cần hai tài khoản.
+
+- [ ] Đăng nhập, đăng xuất, mở lại app vẫn còn phiên
+- [ ] Chuyển đủ các tab; nút Back của Android quay đúng màn trước
+- [ ] Bảng tin và màn bài viết: thích, cảm xúc, lưu, chia sẻ, sửa, xóa, bình luận, video
+- [ ] Danh sách hội thoại → hội thoại → quay lại; số chưa đọc đúng; gửi ảnh và tệp
+- [ ] Đang xem hồ sơ phía trên hội thoại thì người kia chưa thấy "đã xem"
+- [ ] Gọi và nhận cuộc gọi khi đang ở các màn khác nhau
+- [ ] Bạn bè, Hồ sơ tải lại khi quay về, không nháy spinner
+- [ ] `zchat://friends`, `zchat://conversation/abc`, `zchat://xyz`, khi đã và chưa đăng nhập
+- [ ] Bấm thông báo đẩy (sau khi cấu hình FCM)

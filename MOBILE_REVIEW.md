@@ -1,6 +1,6 @@
 # ZChat Mobile — Review Kỹ Thuật
 
-> Cập nhật: 2026-12-20, đối chiếu với mã nguồn (đọc code, chưa chạy trên thiết bị)
+> Cập nhật: 2026-12-20, đối chiếu với mã nguồn (đọc code, `tsc` và `expo export`; chưa chạy trên thiết bị)
 > Codebase: `ChatRealTime-V2/` — Expo + React Native
 > Bản web: `ChatRealTime-Web/` · Backend: `social-media-backend/`
 
@@ -12,6 +12,7 @@
 |------|-----------|
 | Runtime | Expo SDK 54, React Native 0.81.5 (New Architecture), React 19.1 |
 | Ngôn ngữ | TypeScript ~5.9 |
+| Điều hướng | Expo Router 6 (định tuyến theo file trong `app/`) |
 | Styling | NativeWind 5 (preview), Tailwind CSS v4; token tại `src/global.css` |
 | Font, icon | Be Vietnam Pro; `@expo/vector-icons` qua `components/common/Icon.tsx` |
 | Realtime | socket.io-client 4.8 |
@@ -21,9 +22,9 @@
 | Push | `expo-notifications` |
 | Media | `expo-image-picker`, `expo-document-picker`, `expo-video`, `expo-sharing`, `expo-file-system` |
 
-**Điều hướng:** không dùng thư viện router. `App.tsx` chuyển màn bằng `activeTab` + `switch`. Năm tab chính (Bảng tin, Khám phá, Tin nhắn, Bạn bè, Hồ sơ), thêm tab Quản trị hoặc Kiểm duyệt theo vai trò. Thông báo, Hỏi ẩn danh, Trợ lý AI, Cài đặt và hồ sơ người khác là màn phụ.
+**Điều hướng:** `app/_layout.tsx` chia hai nhánh bằng `Stack.Protected`: `(app)` khi đã đăng nhập, `login` khi chưa. Trong `(app)` là một stack gồm nhóm tab `(tabs)` và các màn đè lên. Năm tab chính (Bảng tin, Khám phá, Tin nhắn, Bạn bè, Hồ sơ), thêm tab Quản trị hoặc Kiểm duyệt theo vai trò. Thanh tab là component riêng (`src/navigation/AppNavigator.tsx`). Các lệnh chuyển màn dùng chung nằm ở `src/navigation/routes.ts`.
 
-**State:** `useState`/`useCallback` trong từng màn hình và `App.tsx`; theme dùng React Context.
+**State:** `useState`/`useCallback` trong từng màn; phiên đăng nhập, số chưa đọc, cuộc gọi và theme dùng React Context.
 
 ---
 
@@ -31,15 +32,26 @@
 
 ```
 ChatRealTime-V2/
-├── App.tsx                 # Điều hướng, khôi phục phiên, cuộc gọi đến, push
+├── app/                    # Route: mỗi file là một đường dẫn, chỉ nối tham số vào màn
+│   ├── _layout.tsx         # Font, theme, phiên đăng nhập, chặn route theo đăng nhập
+│   ├── login.tsx           # /login
+│   ├── +not-found.tsx      # Link không khớp
+│   └── (app)/
+│       ├── _layout.tsx     # Push, số chưa đọc, cuộc gọi, stack
+│       ├── (tabs)/         # /, /search, /messages, /friends, /profile, /admin, /mod
+│       ├── conversation/[id].tsx
+│       ├── post/[id].tsx
+│       ├── user/[id].tsx
+│       └── notifications.tsx, settings.tsx, ask.tsx, ai-chat.tsx
 ├── app.json / eas.json     # Cấu hình Expo và build
 └── src/
     ├── global.css          # Token màu sáng/tối
     ├── theme/              # ThemeProvider, palette, typography, profileThemes
     ├── lib/                # api, auth, socket, push, call-webrtc, native-call,
     │                       #   share-question, service-url, upload-limits
+    ├── providers/          # SessionProvider, UnreadProvider, CallProvider
     ├── hooks/              # useWebRTCCall, useUnreadCounts
-    ├── navigation/         # AppNavigator (thanh tab)
+    ├── navigation/         # AppNavigator (thanh tab), routes
     ├── screens/            # Các màn hình; friends/, messages/, admin/, moderator/
     ├── components/         # auth, call, chat, common, feed, notifications, profile, search
     ├── types/              # auth, post, conversation, notification, ask
@@ -50,21 +62,25 @@ ChatRealTime-V2/
 
 ## 3. Tính Năng Theo Màn Hình
 
-| Màn hình | Nội dung |
-|----------|----------|
-| `AuthScreen` + `AuthForm` | Đăng nhập, đăng ký, OTP, quên/đặt lại mật khẩu |
-| `FeedScreen` | Bài đăng realtime, đăng/sửa/xóa, cảm xúc, bình luận, lưu, chia sẻ, báo cáo |
-| `SearchScreen` | Tìm người dùng, lọc bài viết, hashtag |
-| `MessagesScreen` | Chat 1-1 và nhóm, quản lý nhóm, sticker, ghim/tắt tiếng/xóa lịch sử, tìm tin, thư viện media, gọi thoại/video |
-| `FriendsScreen` | Bạn bè, lời mời, tìm kiếm |
-| `NotificationsScreen` | Đọc, đọc tất cả, xóa, mở màn liên quan |
-| `MyProfileScreen` | Hồ sơ của mình, bài đăng, bài đã lưu, lối vào Hỏi ẩn danh |
-| `ProfileScreen` | Sửa hồ sơ, avatar, username, trang cá nhân, theme, quyền riêng tư, mật khẩu, tài khoản |
-| `UserProfileScreen` | Kết bạn, nhắn tin, báo cáo, tiểu sử/liên kết, ô gửi câu hỏi ẩn danh |
-| `AskInboxScreen` | Câu hỏi Mới / Đã trả lời / Đã ẩn; trả lời, chặn, báo cáo, chia sẻ ảnh |
-| `AIChatScreen` | Trò chuyện AI, tóm tắt, dịch |
-| `AdminScreen` | Tổng quan, báo cáo, người dùng, bài đăng |
-| `ModeratorScreen` | Tổng quan, báo cáo, bài đăng, người dùng |
+| Màn hình | Route | Nội dung |
+|----------|-------|----------|
+| `AuthScreen` + `AuthForm` | `/login` | Đăng nhập, đăng ký, OTP, quên/đặt lại mật khẩu |
+| `FeedScreen` | `/` | Bài đăng realtime, đăng/sửa/xóa, cảm xúc, lưu, chia sẻ, báo cáo |
+| `PostScreen` | `/post/[id]` | Một bài viết đầy đủ kèm bình luận |
+| `SearchScreen` | `/search` | Tìm người dùng, lọc bài viết, hashtag |
+| `ConversationListScreen` | `/messages` | Danh sách hội thoại, tìm kiếm, tạo chat/nhóm |
+| `ConversationScreen` | `/conversation/[id]` | Chat 1-1 và nhóm, quản lý nhóm, sticker, ghim/tắt tiếng/xóa lịch sử, tìm tin, thư viện media, gọi thoại/video |
+| `FriendsScreen` | `/friends` | Bạn bè, lời mời, tìm kiếm |
+| `NotificationsScreen` | `/notifications` | Đọc, đọc tất cả, xóa, mở màn liên quan |
+| `MyProfileScreen` | `/profile` | Hồ sơ của mình, bài đăng, bài đã lưu, lối vào Hỏi ẩn danh |
+| `ProfileScreen` | `/settings` | Sửa hồ sơ, avatar, username, trang cá nhân, theme, quyền riêng tư, mật khẩu, tài khoản |
+| `UserProfileScreen` | `/user/[id]` | Kết bạn, nhắn tin, báo cáo, tiểu sử/liên kết, ô gửi câu hỏi ẩn danh |
+| `AskInboxScreen` | `/ask` | Câu hỏi Mới / Đã trả lời / Đã ẩn; trả lời, chặn, báo cáo, chia sẻ ảnh |
+| `AIChatScreen` | `/ai-chat` | Trò chuyện AI, tóm tắt, dịch |
+| `AdminScreen` | `/admin` | Tổng quan, báo cáo, người dùng, bài đăng |
+| `ModeratorScreen` | `/mod` | Tổng quan, báo cáo, bài đăng, người dùng |
+
+Thao tác trên thẻ bài viết của Bảng tin và màn bài viết dùng chung `components/feed/usePostActions.tsx`.
 
 ---
 
@@ -74,9 +90,15 @@ ChatRealTime-V2/
 
 **Socket:** một instance dùng chung (`src/lib/socket.ts`), đọc token mới ở mỗi lần kết nối, tự refresh khi server từ chối `unauthorized`.
 
-**Cuộc gọi:** signaling qua socket (`call:offer`, `call:answer`, `call:ice-candidate`, `call:join`, `call:end`, `call:reject`), media đi P2P; nhóm dùng full-mesh tối đa 6 người. STUN của Google có sẵn, TURN cấu hình qua env. Trên Expo Go tính năng gọi bị tắt.
+**Tải lại khi quay về:** tab không bị hủy khi chuyển màn, nên Bảng tin, Tin nhắn, Bạn bè và Hồ sơ tải lại ngầm bằng `useFocusEffect`.
 
-**Push:** đăng ký Expo push token sau khi đăng nhập, hủy khi đăng xuất; bấm thông báo sẽ mở bài viết, tin nhắn, bạn bè hoặc hộp câu hỏi.
+**Đã đọc:** hội thoại chỉ đánh dấu đã đọc khi màn đang ở trên cùng và app đang mở (`screens/messages/hooks/useMarkReadWhenVisible.ts`).
+
+**Cuộc gọi:** `CallProvider` nằm trên stack nên cuộc gọi không mất khi đổi màn. Signaling qua socket (`call:offer`, `call:answer`, `call:ice-candidate`, `call:join`, `call:end`, `call:reject`), media đi P2P; nhóm dùng full-mesh tối đa 6 người. STUN của Google có sẵn, TURN cấu hình qua env. Trên Expo Go tính năng gọi bị tắt.
+
+**Push:** đăng ký Expo push token sau khi đăng nhập, hủy khi đăng xuất; bấm thông báo sẽ mở bài viết, hội thoại, bạn bè, hộp câu hỏi hoặc danh sách thông báo. Thông báo đã mở được nhớ lại để không mở lần nữa.
+
+**Deep link:** `zchat://<đường dẫn>`, ví dụ `zchat://conversation/<id>`. Cần development build.
 
 **Upload:** tệp được mã hóa base64 rồi gửi qua API. Giới hạn ở `src/lib/upload-limits.ts`, phải khớp backend.
 
@@ -93,25 +115,24 @@ ChatRealTime-V2/
 
 | Mức | Vấn đề | Vị trí |
 |-----|--------|--------|
-| Cao | ICE candidate đến khi đang đổ chuông bị bỏ (bản web có xếp hàng đợi) | `lib/call-webrtc.ts` `addRemoteCandidate` |
-| Cao | Lỗi mạng khi khôi phục phiên hoặc refresh làm mất đăng nhập; `App` không biết khi token bị xóa | `App.tsx`, `lib/api.ts` |
-| Cao | Đổi hội thoại nhanh có thể lẫn tin nhắn; bản nháp và tin đang trả lời không được xóa | `screens/MessagesScreen.tsx` |
-| Cao | Không xử lý nút Back của Android | toàn app |
-| Cao | Cập nhật hồ sơ có thể mở lại màn của thông báo đẩy đã bấm trước đó | `App.tsx`, `lib/push.ts` |
+| Cao | ICE candidate đến khi đang đổ chuông bị bỏ vì chưa có peer connection | `lib/call-webrtc.ts` `addRemoteCandidate` |
+| Cao | Lỗi mạng khi khôi phục phiên hoặc refresh làm mất đăng nhập; giao diện không biết khi token bị xóa | `providers/SessionProvider.tsx`, `lib/api.ts` |
+| Cao | Socket nối lại không tải bù tin nhắn gửi trong lúc ngắt | `screens/ConversationScreen.tsx` |
+| Cao | Chưa khai báo `google-services.json` nên push trên Android nhiều khả năng không hoạt động | `app.json` |
 | Vừa | Upload video lớn dễ quá timeout 20 giây | `lib/api.ts` |
-| Vừa | Cuộc gọi không được dọn khi màn Tin nhắn unmount; `acceptIncoming` không chặn bấm đúp | `hooks/useWebRTCCall.ts` |
+| Vừa | `acceptIncoming` không chặn bấm đúp | `hooks/useWebRTCCall.ts` |
 | Vừa | Mọi bài đăng/bình luận mới làm tải lại cả bảng tin | `screens/FeedScreen.tsx` |
 | Vừa | Token lưu không mã hóa (nên dùng `expo-secure-store`) | `lib/auth.ts` |
+| Thấp | Bấm link khi chưa đăng nhập, đăng nhập xong không mở lại link đó | `app/_layout.tsx` |
 | Thấp | iOS: bàn phím có thể che ô trả lời câu hỏi | `screens/AskInboxScreen.tsx` |
-| Thấp | "Sao chép nội dung" mở bảng chia sẻ; còn chữ thiếu dấu ("Luu", "Cuoc tro chuyen") | `screens/MessagesScreen.tsx` |
+| Thấp | "Sao chép nội dung" mở bảng chia sẻ; còn chữ thiếu dấu ("Luu", "Cuoc tro chuyen") | `screens/ConversationScreen.tsx` |
 
 ---
 
 ## 7. Hướng Cải Thiện
 
-- Tách `MessagesScreen.tsx` (hơn 3.100 dòng) thành menu hội thoại, các modal và hook socket
+- Tách tiếp `ConversationScreen.tsx` (gần 2.800 dòng) thành menu hội thoại, các modal và hook socket
 - Thêm Error Boundary và chỉ báo mất mạng
-- Thêm deep linking (URL từ bên ngoài)
 - Xóa khối code cũ bị comment trong `request()` của `lib/api.ts`
 - Theo dõi bản ổn định của NativeWind 5
 
@@ -119,7 +140,7 @@ ChatRealTime-V2/
 
 # Lịch sử sửa lỗi
 
-> Hai báo cáo dưới đây ghi lại tình trạng tại thời điểm 2026-06-01; một số chi tiết có thể đã thay đổi.
+> Hai báo cáo dưới đây ghi lại tình trạng tại thời điểm 2026-06-01; một số chi tiết có thể đã thay đổi (tên file như `App.tsx`, `MessagesScreen.tsx` là của lúc đó).
 
 ## 11. Báo Cáo Kỹ Thuật — Sửa Bug & Đồng Bộ Tính Năng Nhắn Tin (2026-06-01)
 

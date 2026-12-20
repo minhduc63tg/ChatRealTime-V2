@@ -42,7 +42,7 @@ npm run start:lan    # hoặc start:tunnel
 npm run android:usb  # thiết bị cắm USB
 ```
 
-**Expo Go** chạy được phần lớn app nhưng **không gọi thoại/video được** (cần WebRTC native) và trên Android không nhận push từ xa. Muốn đủ tính năng phải dùng development build. Sau khi thêm native module (ví dụ `expo-sharing`) cần build lại.
+**Expo Go** chạy được phần lớn app nhưng **không gọi thoại/video được** (cần WebRTC native) và trên Android không nhận push từ xa. Muốn đủ tính năng phải dùng development build. Sau khi thêm native module hoặc đổi cấu hình native trong `app.json` (ví dụ `scheme`) cần build lại.
 
 ### 4. Build bằng EAS
 
@@ -54,6 +54,20 @@ eas build -p android --profile production    # AAB
 ```
 
 `.env` không được commit và `eas.json` không khai URL, nên hãy đặt các biến `EXPO_PUBLIC_*` trên EAS trước khi build. Android bản release chặn `http://` theo mặc định, vì vậy server cần `https://`.
+
+### 5. Deep link và thông báo đẩy
+
+App nhận link `zchat://<đường dẫn>`, ví dụ `zchat://friends` hoặc `zchat://conversation/<id>` (chỉ trên development build):
+
+```bash
+adb shell am start -W -a android.intent.action.VIEW -d "zchat://friends" com.zchat.mobile
+```
+
+Push trên Android cần cấu hình FCM cho project EAS và khai báo `android.googleServicesFile` trong `app.json`; hiện chưa có.
+
+## Cấu trúc
+
+Điều hướng dùng Expo Router: mỗi file trong `app/` là một màn (`app/(app)/(tabs)/` là các tab), phần giao diện và xử lý nằm trong `src/`. Thêm màn mới thì tạo file route trong `app/` và đặt lệnh chuyển màn dùng chung ở `src/navigation/routes.ts`.
 
 ## Tính năng
 
