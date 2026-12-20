@@ -27,8 +27,8 @@ Tách code **trước**, đổi router **sau**. Ở giai đoạn 1 app vẫn ch�
 | 2.1 | Chuyển sang `app/` | ✅ |
 | 2.2 | Route bài viết | ✅ |
 | 2.2b | Màn bài viết dùng lại `PostCard` (`usePostActions`) | ✅ |
-| 2.3 | Tải lại dữ liệu khi quay về màn | ✅ code xong, chờ thử |
-| 3.1 | Thông báo đẩy và deep link | ⬜ |
+| 2.3 | Tải lại dữ liệu khi quay về màn | ✅ |
+| 3.1 | Thông báo đẩy và deep link | ✅ code xong, chờ thử |
 | 4.1 | Kiểm tra cuối, cập nhật tài liệu | ⬜ |
 
 ---

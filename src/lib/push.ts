@@ -87,14 +87,25 @@ export function targetFromPushData(data: Record<string, any> | undefined | null)
   return { kind: "notifications" };
 }
 
+/**
+ * Thông báo đã mở màn rồi. Cần nhớ vì lần bấm cuối vẫn được trả lại khi đăng nhập lại,
+ * và lúc mở app từ thông báo thì cả listener lẫn getLastNotificationResponseAsync cùng báo.
+ */
+const handledNotificationIds = new Set<string>();
+
 /** Lắng nghe người dùng bấm vào thông báo (kể cả khi app được mở từ thông báo). Trả hàm hủy. */
 export function onPushOpened(handler: (target: PushTarget) => void): () => void {
-  const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-    handler(targetFromPushData(response.notification.request.content.data as any));
-  });
+  const open = (response: Notifications.NotificationResponse) => {
+    const { identifier, content } = response.notification.request;
+    if (handledNotificationIds.has(identifier)) return;
+    handledNotificationIds.add(identifier);
+    handler(targetFromPushData(content.data as any));
+  };
+
+  const subscription = Notifications.addNotificationResponseReceivedListener(open);
   void Notifications.getLastNotificationResponseAsync()
     .then((response) => {
-      if (response) handler(targetFromPushData(response.notification.request.content.data as any));
+      if (response) open(response);
     })
     .catch(() => undefined);
   return () => subscription.remove();
