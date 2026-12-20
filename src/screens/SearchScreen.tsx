@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppTheme } from "../theme";
-import { Alert, FlatList, TouchableOpacity, View, ActivityIndicator } from "react-native";
+import { FlatList, TouchableOpacity, View, ActivityIndicator } from "react-native";
 import { Text } from "../components/common/Text";
 import { TopBar } from "../components/common/TopBar";
 import { IconButton } from "../components/common/IconButton";
@@ -10,6 +10,7 @@ import { UserResultItem } from "../components/search/UserResultItem";
 import { PostCard } from "../components/feed/PostCard";
 import { api } from "../lib/api";
 import type { AuthUser, FeedPost } from "../types";
+import { Alert } from "../lib/alert";
 
 interface SearchScreenProps {
   user: AuthUser;

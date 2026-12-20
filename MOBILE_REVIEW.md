@@ -98,7 +98,9 @@ Thao tác trên thẻ bài viết của Bảng tin và màn bài viết dùng ch
 
 **Push:** đăng ký Expo push token sau khi đăng nhập, hủy khi đăng xuất; bấm thông báo sẽ mở bài viết, hội thoại, bạn bè, hộp câu hỏi hoặc danh sách thông báo. Thông báo đã mở được nhớ lại để không mở lần nữa.
 
-**Deep link:** `zchat://<đường dẫn>`, ví dụ `zchat://conversation/<id>`. Cần development build.
+**Deep link:** `zchat://<đường dẫn>`, ví dụ `zchat://conversation/<id>`. Cần development build. Link mở khi chưa đăng nhập được nhớ lại và mở sau khi đăng nhập (`navigation/pendingLink.ts`).
+
+**Hộp thoại:** dùng `Alert` từ `src/lib/alert.ts`, không dùng `Alert` của react-native (trên web không hiện gì, trên Android chỉ có tối đa 3 nút).
 
 **Upload:** tệp được mã hóa base64 rồi gửi qua API. Giới hạn ở `src/lib/upload-limits.ts`, phải khớp backend.
 
@@ -123,9 +125,6 @@ Thao tác trên thẻ bài viết của Bảng tin và màn bài viết dùng ch
 | Vừa | `acceptIncoming` không chặn bấm đúp | `hooks/useWebRTCCall.ts` |
 | Vừa | Mọi bài đăng/bình luận mới làm tải lại cả bảng tin | `screens/FeedScreen.tsx` |
 | Vừa | Token lưu không mã hóa (nên dùng `expo-secure-store`) | `lib/auth.ts` |
-| Thấp | Bấm link khi chưa đăng nhập, đăng nhập xong không mở lại link đó | `app/_layout.tsx` |
-| Thấp | iOS: bàn phím có thể che ô trả lời câu hỏi | `screens/AskInboxScreen.tsx` |
-| Thấp | "Sao chép nội dung" mở bảng chia sẻ; còn chữ thiếu dấu ("Luu", "Cuoc tro chuyen") | `screens/ConversationScreen.tsx` |
 
 ---
 

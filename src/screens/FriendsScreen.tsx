@@ -71,7 +71,7 @@ export function FriendsScreen({
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceSecondary }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <TopBar title="Bạn bè" variant="large" borderless />
 
       <FriendsTabs

@@ -8,8 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  Keyboard,
-  Alert,
   Image,
   ActivityIndicator,
 } from "react-native";
@@ -18,6 +16,8 @@ import * as ImagePicker from "expo-image-picker";
 import { Avatar } from "../common/Avatar";
 import { api } from "../../lib/api";
 import { UPLOAD_LIMIT_MB, megabytes } from "../../lib/upload-limits";
+import { dismissKeyboard } from "../../utils/keyboard";
+import { Alert } from "../../lib/alert";
 
 interface PostComposerProps {
   visible: boolean;
@@ -152,10 +152,10 @@ export function PostComposer({
       >
         <Pressable
           className="flex-1 bg-overlay justify-end"
-          onPress={Keyboard.dismiss}
+          onPress={dismissKeyboard}
         >
           <TouchableWithoutFeedback
-            onPress={Keyboard.dismiss}
+            onPress={dismissKeyboard}
             accessible={false}
           >
             <View className="bg-surface rounded-t-3xl p-6 pb-8">
@@ -226,7 +226,7 @@ export function PostComposer({
 
               <TouchableOpacity
                 className="self-start mt-2"
-                onPress={Keyboard.dismiss}
+                onPress={dismissKeyboard}
                 activeOpacity={0.7}
               >
                 <Text className="text-xs text-primary font-semibold">

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { useAppTheme } from "../theme";
 import { ActionSheet, BottomSheet, type ActionSheetItem } from "../components/common/BottomSheet";
 import { Button } from "../components/common/Button";
@@ -14,6 +14,7 @@ import { api, authStore, getSocket } from "../lib";
 import { shareAnswer, shareProfileLink } from "../lib/share-question";
 import type { AuthUser, InboxQuestion, QuestionStatus, UserSettings } from "../types";
 import { formatTime } from "../utils";
+import { Alert } from "../lib/alert";
 
 interface AskInboxScreenProps {
   user: AuthUser;
@@ -150,6 +151,7 @@ export function AskInboxScreen({ user, onBack, onOpenSettings }: AskInboxScreenP
         data={items}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ padding: 12, paddingBottom: 100 }}
         refreshControl={
           <RefreshControl

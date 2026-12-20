@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   ActivityIndicator,
   Animated,
-  Alert,
 } from "react-native";
 import { Text, TextInput } from "../components/common/Text";
 import { Icon } from "../components/common/Icon";
@@ -17,6 +16,7 @@ import { IconButton } from "../components/common/IconButton";
 import { Chip } from "../components/common/Chip";
 import { LinearGradient } from "expo-linear-gradient";
 import { api } from "../lib/api";
+import { Alert } from "../lib/alert";
 
 interface ChatMessage {
   id: string;

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { api } from "../../../lib/api";
 import type { Friend, FriendTab, PendingRequest, SearchUser } from "../types";
+import { Alert } from "../../../lib/alert";
 
 interface UseFriendsDataArgs {
   currentUserId: number;

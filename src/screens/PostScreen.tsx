@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { Text } from "../components/common/Text";
 import { PostCard } from "../components/feed/PostCard";
 import { PostCommentsScreen } from "../components/feed/PostCommentsScreen";
@@ -7,6 +7,7 @@ import { usePostActions } from "../components/feed/usePostActions";
 import { api } from "../lib/api";
 import { useAppTheme } from "../theme";
 import type { AuthUser, FeedPost } from "../types";
+import { Alert } from "../lib/alert";
 
 interface PostScreenProps {
   user: AuthUser;

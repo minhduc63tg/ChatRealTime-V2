@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { useAppTheme } from "../../theme";
 import {
-  Alert,
   Image,
   Linking,
   TouchableOpacity,
@@ -14,6 +13,7 @@ import { Icon } from "../common/Icon";
 import { useVideoPlayer, VideoView } from "expo-video";
 import type { Message } from "../../types";
 import { formatTime } from "../../utils";
+import { Alert } from "../../lib/alert";
 
 interface MessageBubbleProps {
   message: Message;

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppTheme } from "../../theme";
 import {
-  Alert,
   View,
   FlatList,
   RefreshControl,
@@ -19,6 +18,7 @@ import { Avatar } from "../common/Avatar";
 import { api } from "../../lib/api";
 import type { FeedComment } from "../../types";
 import { formatTime } from "../../utils";
+import { Alert } from "../../lib/alert";
 
 interface PostCommentsScreenProps {
   postId: string;

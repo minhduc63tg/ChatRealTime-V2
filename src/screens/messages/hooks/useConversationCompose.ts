@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { api } from "../../../lib/api";
 import type { AuthUser, Conversation } from "../../../types";
 import type { FriendCandidate } from "../types";
+import { Alert } from "../../../lib/alert";
 
 interface UseConversationComposeArgs {
   upsertConversation: (conversation: Conversation) => void;

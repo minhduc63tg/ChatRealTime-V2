@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
-  Alert,
-  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -25,6 +23,7 @@ import { BioEditCard } from "../components/profile/BioEditCard";
 import { api } from "../lib/api";
 import { UPLOAD_LIMIT_MB, megabytes } from "../lib/upload-limits";
 import type { AuthUser } from "../types";
+import { dismissKeyboard } from "../utils/keyboard";
 
 interface ProfileScreenProps {
   user: AuthUser;
@@ -452,12 +451,12 @@ export function ProfileScreen({
       >
         <TouchableWithoutFeedback
           onPress={() => {
-            Keyboard.dismiss();
+            dismissKeyboard();
             setShowSettingsModal(false);
           }}
         >
           <View className="flex-1 bg-overlay justify-end">
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <TouchableWithoutFeedback onPress={dismissKeyboard}>
               <View className="bg-surface rounded-t-3xl px-4 pt-3 pb-6">
                 <View className="items-center mb-3">
                   <View className="w-10 h-1 rounded-full bg-border" />

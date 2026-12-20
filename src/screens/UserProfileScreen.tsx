@@ -355,7 +355,7 @@ export function UserProfileScreen({
             activeOpacity={0.8}
           >
             <Text className="text-xs text-primary font-semibold mb-1">
-              {item.authorName} • {new Date(item.createdAt).toLocaleDateString()}
+              {item.authorName} • {new Date(item.createdAt).toLocaleDateString("vi-VN")}
             </Text>
             <Text className="text-sm text-foreground" numberOfLines={3}>
               {item.content || "Bài viết có media"}

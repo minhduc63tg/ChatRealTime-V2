@@ -2,14 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useAppTheme } from "../theme";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
-  Share,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -32,6 +31,8 @@ import { MediaGalleryModal } from "../components/chat/MediaGalleryModal";
 import { useCall } from "../providers/CallProvider";
 import { resolveConvDisplayName } from "./messages/helpers";
 import type { ConversationScreenProps } from "./messages/types";
+import { Alert } from "../lib/alert";
+import { copyText } from "../lib/clipboard";
 
 const DEFAULT_API_URL = "http://10.0.2.2:5000";
 const MESSAGE_PAGE_SIZE = 30;
@@ -189,6 +190,7 @@ export function ConversationScreen({
   const [translatedMessages, setTranslatedMessages] = useState<Record<string, string>>({});
   const [showGallery, setShowGallery] = useState(false);
   const messageListRef = useRef<FlatList<Message> | null>(null);
+  const scrollRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const socketRef = useRef<ReturnType<typeof getSocket> | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
   const activeJoinedConversationIdsRef = useRef<string[]>([]);
@@ -206,7 +208,12 @@ export function ConversationScreen({
 
   const markRead = useMarkReadWhenVisible(conversationId);
 
+  // Đang ở cuối hội thoại thì mới tự cuộn theo tin mới; người dùng đã kéo lên đọc tin cũ thì để yên.
+  const isAtEndRef = useRef(true);
+  const lastScrollYRef = useRef(0);
+
   const scrollMessagesToEnd = useCallback((animated = true) => {
+    isAtEndRef.current = true;
     setTimeout(() => {
       messageListRef.current?.scrollToEnd({ animated });
     }, 60);
@@ -338,7 +345,7 @@ export function ConversationScreen({
           if (prev.some((item) => item.id === normalized.id)) return prev;
           return [...prev, normalized];
         });
-        scrollMessagesToEnd();
+        if (isAtEndRef.current) scrollMessagesToEnd();
         // Hội thoại đang mở + tin của người khác → đánh dấu đã đọc ngay trên server.
         if (
           normalized.conversationId === activeConversationIdRef.current &&
@@ -645,7 +652,7 @@ export function ConversationScreen({
 
   useEffect(() => {
     if (!selectedConv?.id) return;
-    if (skipAutoScrollRef.current) return;
+    if (skipAutoScrollRef.current || !isAtEndRef.current) return;
     scrollMessagesToEnd(false);
   }, [messages.length, scrollMessagesToEnd, selectedConv?.id]);
 
@@ -1047,7 +1054,7 @@ export function ConversationScreen({
   const canDissolveGroup = activeConversation?.isGroup && myMemberRole === "leader";
   const canLeaveGroup = Boolean(activeConversation?.isGroup);
   const conversationTitle = String(
-    activeConversation?.name || selectedConv?.name || "Cuoc tro chuyen",
+    activeConversation?.name || selectedConv?.name || "Cuộc trò chuyện",
   );
   const callTargetUserId = useMemo(() => {
     if (typeof peerUserId === "number" && peerUserId > 0) return peerUserId;
@@ -1767,6 +1774,7 @@ export function ConversationScreen({
             onPress={() => {
               const idx = messages.findIndex(m => m.id === pinnedMessage.id);
               if (idx !== -1 && messageListRef.current) {
+                isAtEndRef.current = false;
                 try {
                   messageListRef.current.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
                 } catch {
@@ -1860,13 +1868,33 @@ export function ConversationScreen({
                 skipAutoScrollRef.current = false;
                 return;
               }
-              if (!isMessageSearchActive) scrollMessagesToEnd();
+              if (!isMessageSearchActive && isAtEndRef.current) scrollMessagesToEnd();
+            }}
+            scrollEventThrottle={32}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              const fromEnd = contentSize.height - layoutMeasurement.height - contentOffset.y;
+              if (fromEnd < 120) isAtEndRef.current = true;
+              else if (contentOffset.y < lastScrollYRef.current) isAtEndRef.current = false; // chỉ tính khi kéo lên
+              lastScrollYRef.current = contentOffset.y;
             }}
             onStartReached={() => {
               if (!isMessageSearchActive) void loadOlderMessages();
             }}
             onStartReachedThreshold={0.1}
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            // Tin đã ghim nằm ngoài vùng đã vẽ: cuộn tới gần đó trước rồi cuộn lại cho đúng.
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              messageListRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+              if (scrollRetryRef.current) return;
+              scrollRetryRef.current = setTimeout(() => {
+                try {
+                  messageListRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+                } catch {
+                  /* danh sách đã đổi */
+                }
+                scrollRetryRef.current = null;
+              }, 120);
+            }}
             ListHeaderComponent={
               isLoadingOlder ? (
                 <View className="py-2 items-center">
@@ -1880,8 +1908,9 @@ export function ConversationScreen({
             }}
           />
           <View
+            className="bg-surface border-t border-border"
             style={{
-              marginBottom: isKeyboardVisible ? 8 : Math.max(insets.bottom, 4),
+              paddingBottom: isKeyboardVisible ? 8 : Math.max(insets.bottom, 4),
             }}
           >
             {aiSuggestions.length > 0 && (
@@ -1938,8 +1967,6 @@ export function ConversationScreen({
               <View
                 style={{
                   backgroundColor: colors.surfaceSecondary,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border,
                   paddingVertical: 10,
                   paddingHorizontal: 8,
                 }}
@@ -1958,63 +1985,63 @@ export function ConversationScreen({
                 </View>
               </View>
             )}
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <TouchableOpacity
-                onPress={() => { void handleGetSuggestions(); }}
-                disabled={isLoadingSuggestions}
-                style={{ paddingHorizontal: 8, paddingVertical: 10 }}
-                activeOpacity={0.7}
-              >
-                {isLoadingSuggestions ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <Icon name="flash-outline" size={20} color={colors.primary} />
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setShowStickerPanel((prev) => !prev);
-                }}
-                style={{ paddingHorizontal: 6, paddingVertical: 10 }}
-                activeOpacity={0.7}
-              >
-                <Icon name="emoji"
-                  size={20}
-                  color={showStickerPanel ? colors.primary : colors.mutedForeground}
-                />
-              </TouchableOpacity>
-              <View style={{ flex: 1 }}>
-                <MessageInput
-                  value={messageText}
-                  onChangeText={handleMessageTextChange}
-                  onSend={handleSend}
-                  onPickImage={() => {
-                    void handlePickImage();
-                  }}
-                  onPickFile={() => {
-                    void handlePickFile();
-                  }}
-                  disabled={Boolean(
-                    !activeConversation?.isGroup &&
-                    (activeConversation?.isBlockedByMe ||
-                      activeConversation?.isBlockedMe),
-                  )}
-                  disableAttachments={isUploadingAttachment}
-                  placeholder={
-                    !activeConversation?.isGroup &&
-                      activeConversation?.isBlockedByMe
-                      ? "Bạn đang chặn người này"
-                      : !activeConversation?.isGroup &&
-                        activeConversation?.isBlockedMe
-                        ? "Bạn đã bị chặn tin nhắn"
-                        : isUploadingAttachment
-                          ? "Đang tải tệp..."
-                          : "Nhắn tin..."
-                  }
-                />
-              </View>
-            </View>
+            <MessageInput
+              leading={
+                <>
+                  <Pressable
+                    onPress={() => { void handleGetSuggestions(); }}
+                    disabled={isLoadingSuggestions}
+                    hitSlop={4}
+                    accessibilityRole="button"
+                    accessibilityLabel="Gợi ý trả lời"
+                    style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+                  >
+                    {isLoadingSuggestions ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <Icon name="flash-outline" size={20} color={colors.primary} />
+                    )}
+                  </Pressable>
+                  <IconButton
+                    icon="emoji"
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setShowStickerPanel((prev) => !prev);
+                    }}
+                    accessibilityLabel={showStickerPanel ? "Đóng nhãn dán" : "Nhãn dán"}
+                    color={showStickerPanel ? colors.primary : colors.mutedForeground}
+                    size={36}
+                    iconSize={20}
+                  />
+                </>
+              }
+              value={messageText}
+              onChangeText={handleMessageTextChange}
+              onSend={handleSend}
+              onPickImage={() => {
+                void handlePickImage();
+              }}
+              onPickFile={() => {
+                void handlePickFile();
+              }}
+              disabled={Boolean(
+                !activeConversation?.isGroup &&
+                (activeConversation?.isBlockedByMe ||
+                  activeConversation?.isBlockedMe),
+              )}
+              disableAttachments={isUploadingAttachment}
+              placeholder={
+                !activeConversation?.isGroup &&
+                  activeConversation?.isBlockedByMe
+                  ? "Bạn đang chặn người này"
+                  : !activeConversation?.isGroup &&
+                    activeConversation?.isBlockedMe
+                    ? "Bạn đã bị chặn tin nhắn"
+                    : isUploadingAttachment
+                      ? "Đang tải tệp..."
+                      : "Nhắn tin..."
+              }
+            />
           </View>
         </KeyboardAvoidingView>
       )}
@@ -2115,7 +2142,7 @@ export function ConversationScreen({
                 onPress={() => { void handleSaveNickname(); }}
                 activeOpacity={0.85}
               >
-                <Text className="text-white font-semibold text-sm">Luu</Text>
+                <Text className="text-white font-semibold text-sm">Lưu</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -2594,7 +2621,7 @@ export function ConversationScreen({
                             ? "Trưởng nhóm"
                             : item.role === "deputy"
                               ? "Phó nhóm"
-                              : item.role}
+                              : "Thành viên"}
                         </Text>
                       ) : null}
                       {!isMe ? (
@@ -2644,7 +2671,7 @@ export function ConversationScreen({
                       className="h-14 flex-row items-center justify-between border-b border-border/50 px-2"
                       activeOpacity={0.7}
                       onPress={() => {
-                        void Share.share({ message: String(actionMenuMessage.content || "") });
+                        void copyText(String(actionMenuMessage.content || ""));
                         setActionMenuMessage(null);
                       }}
                     >

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useAppTheme, type ThemeColors } from "../../theme";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Platform,
@@ -17,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/common/EmptyState";
 import { api } from "../../lib";
 import type { AuthUser } from "../../types";
+import { Alert } from "../../lib/alert";
 
 interface ModeratorScreenProps {
   user: AuthUser;

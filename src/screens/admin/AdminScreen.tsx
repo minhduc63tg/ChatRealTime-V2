@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useAppTheme, type ThemeColors } from "../../theme";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../../components/common/EmptyState";
 import { api } from "../../lib";
 import type { AuthUser } from "../../types";
+import { Alert } from "../../lib/alert";
 
 interface AdminScreenProps {
   user: AuthUser;

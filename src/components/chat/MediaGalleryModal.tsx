@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useAppTheme } from "../../theme";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Linking,
@@ -16,6 +15,7 @@ import { Icon } from "../common/Icon";
 import { api } from "../../lib/api";
 import type { Message } from "../../types";
 import { formatTime } from "../../utils";
+import { Alert } from "../../lib/alert";
 
 interface MediaGalleryModalProps {
   visible: boolean;

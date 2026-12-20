@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppTheme } from "../theme";
-import { Alert, TouchableOpacity, View, FlatList, RefreshControl } from "react-native";
+import { TouchableOpacity, View, FlatList, RefreshControl } from "react-native";
 import { Text } from "../components/common/Text";
 import { Icon } from "../components/common/Icon";
 import { TopBar } from "../components/common/TopBar";
@@ -8,14 +8,16 @@ import { IconButton } from "../components/common/IconButton";
 import { EmptyState } from "../components/common/EmptyState";
 import { NotificationItem } from "../components/notifications/NotificationItem";
 import { api, authStore, getSocket } from "../lib";
+import { targetFromPushData, type PushTarget } from "../lib/push";
 import type { Notification } from "../types";
+import { Alert } from "../lib/alert";
 
 interface NotificationsScreenProps {
-  onOpenPost?: (postId: string, options?: { openComments?: boolean }) => void;
-  onOpenAsk?: () => void;
+  onBack: () => void;
+  onOpenTarget: (target: PushTarget) => void;
 }
 
-export function NotificationsScreen({ onOpenPost, onOpenAsk }: NotificationsScreenProps) {
+export function NotificationsScreen({ onBack, onOpenTarget }: NotificationsScreenProps) {
   const { colors } = useAppTheme();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,44 +103,27 @@ export function NotificationsScreen({ onOpenPost, onOpenAsk }: NotificationsScre
     }
   }, [load]);
 
-  const handlePressNotification = async (item: Notification) => {
-    const isRead = Boolean(item.isRead ?? item.is_read);
-    if (!isRead) {
-      try {
-        await api.readNotification(item.id);
-        setNotifications((prev) =>
-          prev.map((entry) =>
-            entry.id === item.id
-              ? { ...entry, isRead: true, is_read: true }
-              : entry,
-          ),
-        );
-      } catch {
-        /* silent */
-      }
+  const handlePressNotification = (item: Notification) => {
+    if (!(item.isRead ?? item.is_read)) {
+      // Mở màn ngay, không chờ server đánh dấu xong.
+      setNotifications((prev) =>
+        prev.map((entry) => (entry.id === item.id ? { ...entry, isRead: true, is_read: true } : entry)),
+      );
+      void api.readNotification(item.id).catch(() => undefined);
     }
 
-    if (item.type === "ask_question") {
-      onOpenAsk?.();
-      return;
-    }
-
-    const postId =
-      item.meta?.postId ||
-      (typeof item.meta?.targetId === "string"
-        ? item.meta.targetId
-        : undefined);
-
-    if (!postId || !onOpenPost) return;
-    const openComments = String(item.type || "").includes("comment");
-    onOpenPost(String(postId), { openComments });
+    // meta của thông báo trong app cùng dạng với dữ liệu thông báo đẩy.
+    const { targetId, ...meta } = item.meta || {};
+    const postId = meta.postId || (typeof targetId === "string" ? targetId : undefined);
+    const target = targetFromPushData({ ...meta, postId, type: item.type });
+    if (target.kind !== "notifications") onOpenTarget(target);
   };
 
   return (
     <View className="flex-1 bg-background">
       <TopBar
         title="Thông báo"
-        variant="large"
+        leftAction={{ label: "Quay lại", onPress: onBack }}
         rightAction={
           notifications.some((item) => !(item.isRead ?? item.is_read)) ? (
             <IconButton icon="checkAll" variant="soft" onPress={() => void handleReadAll()} accessibilityLabel="Đánh dấu tất cả đã đọc" iconSize={20} />
@@ -150,9 +135,9 @@ export function NotificationsScreen({ onOpenPost, onOpenAsk }: NotificationsScre
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 100 }}
         renderItem={({ item }) => (
-          <View className="flex-row items-center">
+          <View className="flex-row items-center mb-1">
             <View className="flex-1">
-              <NotificationItem notification={item} onPress={() => { void handlePressNotification(item); }} />
+              <NotificationItem notification={item} onPress={() => handlePressNotification(item)} />
             </View>
             <IconButton
               icon="close"

@@ -1,7 +1,7 @@
-import { Alert } from "react-native";
 import { router } from "expo-router";
 import { api } from "../lib";
 import type { PushTarget } from "../lib/push";
+import { Alert } from "../lib/alert";
 
 /** Quay lại màn trước; nếu mở thẳng từ link thì về Bảng tin. */
 export function goBack() {

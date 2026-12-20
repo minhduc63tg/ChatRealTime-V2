@@ -7,6 +7,8 @@ import { Icon } from "../common/Icon";
 import { IconButton } from "../common/IconButton";
 
 interface MessageInputProps {
+  /** Nút thêm ở đầu hàng (gợi ý, nhãn dán). */
+  leading?: React.ReactNode;
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
@@ -19,6 +21,7 @@ interface MessageInputProps {
 
 /** Thanh soạn tin: nút ảnh/tệp, ô nhập dạng viên thuốc (tự giãn tới ~5 dòng), nút gửi tròn gradient. */
 export function MessageInput({
+  leading,
   value,
   onChangeText,
   onSend,
@@ -33,14 +36,15 @@ export function MessageInput({
   const canSend = !disabled && value.trim().length > 0;
 
   return (
-    <View className="flex-row items-end px-2 py-2 bg-surface border-t border-border">
+    <View className="flex-row items-end px-1 py-2">
+      {leading}
       <IconButton
         icon="images"
         onPress={onPickImage}
         disabled={attachDisabled || !onPickImage}
         accessibilityLabel="Gửi ảnh hoặc video"
         color={colors.primary}
-        size={40}
+        size={36}
       />
       <IconButton
         icon="attach"
@@ -48,7 +52,7 @@ export function MessageInput({
         disabled={attachDisabled || !onPickFile}
         accessibilityLabel="Gửi tệp"
         color={colors.primary}
-        size={40}
+        size={36}
       />
       <View className="flex-1 bg-surface-secondary rounded-3xl px-4 mx-1 justify-center" style={{ minHeight: 42 }}>
         <TextInput

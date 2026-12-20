@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { api } from "../../lib";
 import { useAppTheme } from "../../theme";
@@ -10,6 +10,7 @@ import { Button } from "../common/Button";
 import { EmptyState } from "../common/EmptyState";
 import { Text, TextInput } from "../common/Text";
 import { PostComposer } from "./PostComposer";
+import { Alert } from "../../lib/alert";
 
 type ShareFriend = {
   id: number;

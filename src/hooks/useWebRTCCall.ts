@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
 import { CALL_UNSUPPORTED_MESSAGE, getInCallManager, isCallSupported } from "../lib/native-call";
 import { api, authStore, getSocket } from "../lib";
 import {
@@ -20,6 +19,7 @@ import {
   type RemoteStreamEntry,
 } from "../lib/call-webrtc";
 import type { AuthUser, Conversation } from "../types";
+import { Alert } from "../lib/alert";
 
 export type CallMode = "private" | "group";
 

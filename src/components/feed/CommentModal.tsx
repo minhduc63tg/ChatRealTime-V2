@@ -8,12 +8,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  Keyboard,
 } from "react-native";
 import { Text, TextInput } from "../common/Text";
 import { api } from "../../lib/api";
 import type { FeedComment } from "../../types";
 import { formatTime } from "../../utils";
+import { dismissKeyboard } from "../../utils/keyboard";
 
 interface CommentModalProps {
   visible: boolean;
@@ -77,7 +77,7 @@ export function CommentModal({
       >
         <Pressable
           className="flex-1 bg-overlay justify-end"
-          onPress={Keyboard.dismiss}
+          onPress={dismissKeyboard}
         >
           <Pressable
             className="bg-surface rounded-t-3xl max-h-[80%]"
